@@ -10,7 +10,7 @@ import type { PageDecor, Photo, Sticker } from "@/lib/planner/types";
 import { STICKER_KINDS, StickerArt } from "./ui";
 
 type Selected = { type: "sticker" | "photo"; id: string } | null;
-type Dragging = { type: "sticker" | "photo"; id: string; dx: number; dy: number; width: number; height: number };
+type Dragging = { type: "sticker" | "photo"; id: string; dx: number; dy: number; width: number; height: number; baseX: number; baseY: number };
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -28,6 +28,7 @@ export function StickerLayer({
   const { data, update } = usePlanner();
   const [selected, setSelected] = useState<Selected>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
+  const draggingRef = useRef<Dragging | null>(null);
   const start = useRef({ x: 0, y: 0 });
   if (!data) return null;
   const page = getDecor(data, pageKey);
@@ -92,23 +93,45 @@ export function StickerLayer({
     if (bounds.width === 0 || bounds.height === 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     start.current = { x: event.clientX, y: event.clientY };
-    setDragging({ type, id: item.id, dx: 0, dy: 0, width: bounds.width, height: bounds.height });
+    const next: Dragging = {
+      type,
+      id: item.id,
+      dx: 0,
+      dy: 0,
+      width: bounds.width,
+      height: bounds.height,
+      baseX: item.x,
+      baseY: item.y,
+    };
+    draggingRef.current = next;
+    setDragging(next);
   };
 
   const move = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    setDragging({
-      ...dragging,
-      dx: ((event.clientX - start.current.x) / dragging.width) * 100,
-      dy: ((event.clientY - start.current.y) / dragging.height) * 100,
-    });
+    const active = draggingRef.current;
+    if (!active) return;
+    const next: Dragging = {
+      ...active,
+      dx: ((event.clientX - start.current.x) / active.width) * 100,
+      dy: ((event.clientY - start.current.y) / active.height) * 100,
+    };
+    draggingRef.current = next;
+    setDragging(next);
   };
 
-  const finish = (type: "sticker" | "photo", item: Sticker | Photo) => {
-    if (!dragging) return;
-    if (Math.abs(dragging.dx) > 0.2 || Math.abs(dragging.dy) > 0.2) {
-      patch(type, item.id, { x: clamp(item.x + dragging.dx, 0, 96), y: clamp(item.y + dragging.dy, 0, 96) });
+  const finish = (event?: ReactPointerEvent<HTMLDivElement>) => {
+    const active = draggingRef.current;
+    if (!active) return;
+    if (event && event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
     }
+    if (Math.abs(active.dx) > 0.2 || Math.abs(active.dy) > 0.2) {
+      patch(active.type, active.id, {
+        x: clamp(active.baseX + active.dx, 0, 96),
+        y: clamp(active.baseY + active.dy, 0, 96),
+      });
+    }
+    draggingRef.current = null;
     setDragging(null);
   };
 
@@ -127,11 +150,11 @@ export function StickerLayer({
         onFocus={() => editable && setSelected({ type, id: item.id })}
         onPointerDown={(event) => begin(event, type, item)}
         onPointerMove={move}
-        onPointerUp={() => finish(type, item)}
-        onPointerCancel={() => setDragging(null)}
+        onPointerUp={finish}
+        onPointerCancel={finish}
         className={cn(
           "absolute touch-none select-none",
-          editable ? "cursor-grab active:cursor-grabbing" : "pointer-events-none",
+          editable ? "pointer-events-auto cursor-grab active:cursor-grabbing" : "pointer-events-none",
           active && "outline outline-2 outline-offset-2 outline-trim-deep/70",
         )}
         style={{
