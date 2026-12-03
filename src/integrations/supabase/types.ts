@@ -3264,6 +3264,111 @@ export type Database = {
   }
   public: {
     Tables: {
+      calendar_links: {
+        Row: {
+          calendar_id: string
+          created_at: string
+          google_event_id: string
+          google_updated: string | null
+          id: string
+          planner_id: string
+          planner_kind: string
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calendar_id: string
+          created_at?: string
+          google_event_id: string
+          google_updated?: string | null
+          id?: string
+          planner_id: string
+          planner_kind: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calendar_id?: string
+          created_at?: string
+          google_event_id?: string
+          google_updated?: string | null
+          id?: string
+          planner_id?: string
+          planner_kind?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      calendar_settings: {
+        Row: {
+          account_email: string | null
+          created_at: string
+          push_calendar_id: string | null
+          selected_calendar_ids: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_email?: string | null
+          created_at?: string
+          push_calendar_id?: string | null
+          selected_calendar_ids?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_email?: string | null
+          created_at?: string
+          push_calendar_id?: string | null
+          selected_calendar_ids?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credential_vaults: {
+        Row: {
+          ciphertext: string
+          created_at: string
+          entry_count: number
+          iterations: number
+          iv: string
+          kdf: string
+          salt: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          ciphertext: string
+          created_at?: string
+          entry_count?: number
+          iterations?: number
+          iv: string
+          kdf?: string
+          salt: string
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          ciphertext?: string
+          created_at?: string
+          entry_count?: number
+          iterations?: number
+          iv?: string
+          kdf?: string
+          salt?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: []
+      }
       health_check: {
         Row: {
           id: number
@@ -3276,6 +3381,54 @@ export type Database = {
         Update: {
           id?: number
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      planner_snapshots: {
+        Row: {
+          created_at: string
+          document: Json
+          revision: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          document: Json
+          revision?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          document?: Json
+          revision?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+          role?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+          role?: string
         }
         Relationships: []
       }

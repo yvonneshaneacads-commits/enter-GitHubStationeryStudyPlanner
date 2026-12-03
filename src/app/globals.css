@@ -185,3 +185,225 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* First-run notebook opening */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.75), transparent 55%),
+    linear-gradient(160deg, #fdfbf7, #f3e6d4 65%, #e8d3ba);
+  animation: splash-fade 1.9s ease forwards;
+  cursor: pointer;
+}
+
+.splash-stage {
+  position: relative;
+  width: min(340px, 78vw);
+  height: 220px;
+  perspective: 900px;
+}
+
+.splash-page {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  width: 48%;
+  border-radius: 10px;
+  background-color: #fdfbf7;
+  background-image:
+    linear-gradient(to right, rgba(198, 156, 114, 0.2) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(198, 156, 114, 0.2) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid rgba(166, 126, 86, 0.35);
+  box-shadow: 0 14px 30px -18px rgba(92, 73, 56, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 24px 14px;
+}
+
+.splash-page span {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(198, 156, 114, 0.28);
+}
+
+.splash-page span:nth-child(1) {
+  width: 55%;
+  height: 10px;
+  background: rgba(198, 156, 114, 0.45);
+}
+
+.splash-page span:nth-child(2) {
+  width: 82%;
+}
+
+.splash-page span:nth-child(3) {
+  width: 64%;
+}
+
+.splash-page-left {
+  left: 2%;
+  animation: splash-page-in 0.9s 0.55s both ease-out;
+}
+
+.splash-page-right {
+  right: 2%;
+  animation: splash-page-in 0.9s 0.65s both ease-out;
+}
+
+.splash-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background:
+    linear-gradient(155deg, #d8b28a, #c69c72 45%, #b4875e);
+  border: 1px solid rgba(92, 73, 56, 0.25);
+  box-shadow:
+    0 26px 46px -22px rgba(92, 73, 56, 0.75),
+    inset 0 0 0 8px rgba(255, 255, 255, 0.08);
+  transform-origin: left center;
+  animation: splash-open 1.15s 0.35s both cubic-bezier(0.5, 0, 0.2, 1);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.splash-label {
+  text-align: center;
+  color: #4a3828;
+}
+
+.splash-label p {
+  font-family: var(--font-display), ui-rounded, system-ui, sans-serif;
+  font-size: 26px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.splash-label p:first-of-type {
+  margin-top: 6px;
+}
+
+.splash-tape {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 84px;
+  height: 18px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.65) 0 6px, rgba(255, 255, 255, 0.15) 6px 12px);
+  box-shadow: 0 1px 3px rgba(92, 73, 56, 0.2);
+}
+
+.splash-pop {
+  position: absolute;
+  right: 8%;
+  bottom: 6%;
+  opacity: 0;
+  animation: splash-pop 0.7s 1.15s both cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.splash-pop-green {
+  left: 6%;
+  top: 2%;
+  right: auto;
+  bottom: auto;
+  animation-delay: 1.3s;
+}
+
+.splash-caption {
+  position: absolute;
+  bottom: 18%;
+  font-family: var(--font-hand), cursive;
+  font-size: 21px;
+  color: #7a6754;
+  opacity: 0;
+  animation: splash-fade-up 0.8s 1s both ease-out;
+}
+
+.splash-skip {
+  position: absolute;
+  bottom: 12%;
+  border: 1px solid rgba(166, 126, 86, 0.45);
+  background: rgba(253, 251, 247, 0.8);
+  color: #5c4938;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@keyframes splash-open {
+  0% {
+    transform: rotateY(0deg);
+  }
+  62% {
+    transform: rotateY(-108deg);
+  }
+  100% {
+    transform: rotateY(-108deg);
+  }
+}
+
+@keyframes splash-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes splash-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes splash-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes splash-fade {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-screen {
+    display: none;
+  }
+}

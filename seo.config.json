@@ -4,7 +4,7 @@
     "name": "Pudding Planner",
     "default_title": "Pudding Planner",
     "title_template": "%s | Pudding Planner",
-    "description": "A local-first digital stationery planner with multi-link resource cards and a smart syllabus engine.",
+    "description": "A kawaii digital planner with scrapbook spreads, resource cards, syllabus scheduling, multi-device sync, an encrypted password bank and Google Calendar.",
     "default_social_image": "/og-image.png",
     "default_social_image_size": {
       "width": 1200,

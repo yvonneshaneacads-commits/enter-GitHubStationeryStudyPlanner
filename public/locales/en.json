@@ -4,8 +4,8 @@
   "nav.home": "Home",
   "nav.skip": "Skip to main content",
   "nav.language": "Language",
-  "seo.home.title": "Stationery planner, link hub & syllabus engine",
-  "seo.home.description": "A local-first digital stationery planner with monthly and weekly scrapbook spreads, multi-link resource cards, dependency trees, crunch-week alerts and what-if grade math.",
+  "seo.home.title": "Stationery planner, calendar sync & password bank",
+  "seo.home.description": "A kawaii digital planner with scrapbook spreads, resource cards, syllabus scheduling, multi-device sync, an encrypted password bank and Google Calendar.",
   "notFound.title": "Oops! Page not found",
   "notFound.actions.backHome": "Return to Home"
 }

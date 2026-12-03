@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ChevronLeft, ChevronRight, Link2, NotebookPen, Pin, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePlanner } from "@/lib/planner/store";
@@ -38,6 +38,8 @@ import {
 import { Field, FormDialog, inputCls, primaryBtn, softBtn } from "./form";
 import { StickerDock, StickerLayer } from "./sticker-layer";
 import { QuizDialog } from "./quiz-dialog";
+import { useCalendar } from "@/lib/cloud/calendar-provider";
+import { eventDate, eventSortValue, eventTimeLabel } from "@/lib/cloud/calendar-utils";
 
 const KINDS: { value: BlockKind; label: string }[] = [
   { value: "study", label: "Study" },
@@ -51,8 +53,15 @@ export function WeeklySpread() {
   const [week, setWeek] = useState(weekStart(today || todayIso()));
   const [blockDate, setBlockDate] = useState<string | null>(null);
   const [quizId, setQuizId] = useState<string | null>(null);
+  const calendar = useCalendar();
 
   const days = useMemo(() => weekDays(week), [week]);
+
+  useEffect(() => {
+    if (calendar.status !== "ready") return;
+    void calendar.refreshEvents(days[0], days[days.length - 1]);
+  }, [calendar.status, calendar.refreshEvents, days]);
+
   const pageKey = `weekly:${weekKeyOf(week)}`;
   const paper = data ? getDecor(data, pageKey).paper ?? data.settings.paper : "grid";
 
@@ -135,7 +144,12 @@ export function WeeklySpread() {
                 ))}
               </select>
               {openDeliverables.length > 0 ? (
-                <span className="ml-auto text-[10px] font-semibold text-ink-soft">{openDeliverables.length} due this week</span>
+                <span className="ml-auto text-[10px] font-semibold text-ink-soft">
+                  {openDeliverables.length} due this week
+                  {calendar.events.filter((event) => !event.plannerRef).length > 0
+                    ? ` · ${calendar.events.filter((event) => !event.plannerRef).length} google events`
+                    : ""}
+                </span>
               ) : null}
             </div>
 
@@ -147,6 +161,9 @@ export function WeeklySpread() {
                 const dayQuizzes = quizzes.filter((quiz) => quiz.scheduledFor === day);
                 const dayPins = pins.filter((pin) => pin.day === day);
                 const isToday = day === today;
+                const dayGoogle = calendar.events
+                  .filter((event) => !event.plannerRef && eventDate(event) === day)
+                  .sort((a, b) => eventSortValue(a).localeCompare(eventSortValue(b)));
                 return (
                   <div key={day} className={cn("rounded-xl border p-2", isToday ? "border-trim-deep/60 bg-butter/25" : "border-trim/25 bg-paper/60")}>
                     <div className="flex items-center justify-between gap-2">
@@ -159,6 +176,24 @@ export function WeeklySpread() {
                         <Plus className="h-3 w-3" /> Block
                       </button>
                     </div>
+
+                    {dayGoogle.length > 0 ? (
+                      <div className="mt-1 space-y-0.5 border-l-2 border-sky pl-1.5">
+                        {dayGoogle.map((event) => (
+                          <div key={event.id} className="flex items-center gap-1 text-[10px] text-[#28536f]">
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5f93b5]" aria-hidden />
+                            <span className="shrink-0 font-semibold">{eventTimeLabel(event)}</span>
+                            {event.htmlLink ? (
+                              <a href={event.htmlLink} target="_blank" rel="noopener noreferrer" className="truncate underline decoration-dotted">
+                                {event.title}
+                              </a>
+                            ) : (
+                              <span className="truncate">{event.title}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
 
                     {due.length > 0 ? (
                       <div className="mt-1 flex flex-wrap gap-1">

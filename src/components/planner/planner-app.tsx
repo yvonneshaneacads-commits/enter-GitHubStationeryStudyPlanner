@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Check, Download, HardDriveDownload, Settings2, Upload, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, Cloud, CloudOff, Download, HardDriveDownload, KeyRound, Loader2, Settings2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PlannerProvider, usePlanner } from "@/lib/planner/store";
+import { AuthProvider, useAuth } from "@/lib/cloud/auth";
+import { CalendarProvider } from "@/lib/cloud/calendar-provider";
 import { downloadJson, parseBackup } from "@/lib/planner/storage";
 import type { PaperStyle, PlannerData, TabId } from "@/lib/planner/types";
 import { ACCENTS, PAPER_LABELS, PASTELS, Page, StickerArt } from "./ui";
@@ -17,12 +19,18 @@ import { HubSpread } from "./hub-spread";
 import { GoalsSpread } from "./goals-spread";
 import { StickersSpread } from "./stickers-spread";
 import { formatLong } from "@/lib/planner/date";
+import { OpeningSplash } from "./opening-splash";
+import { CloudDialog, type CloudTab } from "./cloud-dialog";
 
 export function PlannerApp() {
   return (
-    <PlannerProvider>
-      <Workspace />
-    </PlannerProvider>
+    <AuthProvider>
+      <PlannerProvider>
+        <CalendarProvider>
+          <Workspace />
+        </CalendarProvider>
+      </PlannerProvider>
+    </AuthProvider>
   );
 }
 
@@ -46,6 +54,7 @@ function Workspace() {
 
   return (
     <div className="mx-auto w-full max-w-[1480px] px-3 pb-28 pt-4 md:px-6 md:pb-10 md:pt-6">
+      <OpeningSplash />
       <TopBar today={today} data={data} />
 
       {storageError ? (
@@ -106,8 +115,8 @@ function Workspace() {
       </div>
 
       <p className="mx-auto mt-4 max-w-3xl text-center text-[11px] leading-relaxed text-ink-soft/90">
-        Everything lives in this browser — no account, no server. Use <span className="font-semibold">Backup JSON</span> to move
-        your planner between devices, and the included GitHub Pages workflow to host the app from your own repository.
+        The planner works offline in this browser. Sign in to sync it, unlock the encrypted password bank and connect Google
+        Calendar; use Backup JSON in Settings before switching devices without an account.
       </p>
 
       <MobileTabs tab={tab} onChange={changeTab} />
@@ -115,28 +124,40 @@ function Workspace() {
   );
 }
 
-function TopBar({
-  today,
-  data,
-}: {
-  today: string;
-  data: PlannerData | null;
-}) {
-  const { update, replace } = usePlanner();
+function TopBar({ today, data }: { today: string; data: PlannerData | null }) {
+  const { cloud, update: updateFromContext } = usePlanner();
+  const { user, loading: authLoading } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [cloudOpen, setCloudOpen] = useState(false);
+  const [cloudTab, setCloudTab] = useState<CloudTab>("account");
 
-  const restore = async (file: File | undefined) => {
-    if (!file) return;
-    const text = await file.text();
-    const result = parseBackup(text);
-    if (!result.ok || !result.data) {
-      toast.error(result.error ?? "That backup could not be read.");
-      return;
-    }
-    replace(result.data);
-    toast.success("Backup restored. Your planner now shows the imported data.");
+  const openCloud = (tab: CloudTab) => {
+    setCloudTab(tab);
+    setCloudOpen(true);
   };
+
+  const statusLabel = !user
+    ? "Sign in"
+    : cloud.status === "saving"
+      ? "Saving…"
+      : cloud.status === "loading"
+        ? "Syncing…"
+        : cloud.status === "conflict"
+          ? "Resolve sync"
+          : cloud.status === "error"
+            ? "Sync issue"
+            : cloud.status === "synced"
+              ? "Synced"
+              : "Cloud";
+  const dotClass = !user
+    ? "bg-trim"
+    : cloud.status === "conflict" || cloud.status === "error"
+      ? "bg-[#cf5a52]"
+      : cloud.status === "saving" || cloud.status === "loading"
+        ? "bg-[#d9a931]"
+        : cloud.status === "synced"
+          ? "bg-[#7aa34a]"
+          : "bg-trim";
 
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
@@ -151,42 +172,53 @@ function TopBar({
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="hidden rounded-full border border-trim/35 bg-paper/70 px-3 py-1.5 text-[11px] font-semibold text-ink-soft sm:inline-flex">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="hidden rounded-full border border-trim/35 bg-paper/70 px-3 py-1.5 text-[11px] font-semibold text-ink-soft lg:inline-flex">
           {today ? formatLong(today) : "Opening…"}
         </span>
         <button
           type="button"
-          onClick={() => data && downloadJson(data)}
-          className={softBtn}
-          title="Download a JSON backup of every course, card, sticker and note"
+          onClick={() => openCloud("account")}
+          className={cn(user ? softBtn : primaryBtn, "relative")}
+          title={user ? "Account, sync and cloud status" : "Sign in with Google to sync"}
         >
-          <Download className="h-3.5 w-3.5" aria-hidden />
-          Backup
+          {authLoading || cloud.status === "saving" || cloud.status === "loading" ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          ) : !user ? (
+            <CloudOff className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <Cloud className="h-3.5 w-3.5" aria-hidden />
+          )}
+          <span className={cn("hidden sm:inline", cloud.status === "conflict" && "text-[#7c3330]")}>{statusLabel}</span>
+          <span className={cn("h-1.5 w-1.5 rounded-full", dotClass)} aria-hidden />
         </button>
-        <button type="button" onClick={() => fileRef.current?.click()} className={softBtn}>
-          <Upload className="h-3.5 w-3.5" aria-hidden />
-          Restore
+        <button
+          type="button"
+          onClick={() => openCloud("vault")}
+          className={softBtn + " !px-2.5"}
+          aria-label="Password bank"
+          title="Password bank"
+        >
+          <KeyRound className="h-3.5 w-3.5" aria-hidden />
         </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          className="sr-only"
-          aria-label="Restore a planner backup file"
-          onChange={(event) => {
-            void restore(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-        <button type="button" onClick={() => setSettingsOpen(true)} className={primaryBtn}>
+        <button
+          type="button"
+          onClick={() => openCloud("calendar")}
+          className={softBtn + " !px-2.5"}
+          aria-label="Google Calendar"
+          title="Google Calendar"
+        >
+          <CalendarDays className="h-3.5 w-3.5" aria-hidden />
+        </button>
+        <button type="button" onClick={() => setSettingsOpen(true)} className={softBtn}>
           <Settings2 className="h-3.5 w-3.5" aria-hidden />
-          Settings
+          <span className="hidden sm:inline">Settings</span>
         </button>
       </div>
       {data ? (
-        <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} data={data} update={update} />
+        <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} data={data} update={updateFromContext} />
       ) : null}
+      <CloudDialog open={cloudOpen} onOpenChange={setCloudOpen} initialTab={cloudTab} />
     </header>
   );
 }
@@ -203,7 +235,20 @@ function SettingsDialog({
   update: (recipe: (draft: PlannerData) => PlannerData) => void;
 }) {
   const [confirmFresh, setConfirmFresh] = useState(false);
-  const { startFresh } = usePlanner();
+  const { startFresh, replace } = usePlanner();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    const result = parseBackup(text);
+    if (!result.ok || !result.data) {
+      toast.error(result.error ?? "That backup could not be read.");
+      return;
+    }
+    replace(result.data);
+    toast.success("Backup restored. Your planner now shows the imported data.");
+  };
 
   return (
     <FormDialog
@@ -280,11 +325,41 @@ function SettingsDialog({
 
       <div className="rounded-xl border border-trim/30 bg-paper-deep/40 p-3">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-          <HardDriveDownload className="h-3.5 w-3.5" aria-hidden /> Local-only storage
+          <Download className="h-3.5 w-3.5" aria-hidden /> Backup &amp; restore
         </p>
         <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-          Courses, spread notes, uploaded photos and stickers are stored in this browser. Nothing is sent anywhere. Back up with
-          the JSON export before clearing browser data or switching devices.
+          Download every course, card, note, sticker and uploaded photo as one JSON file. Restoring replaces this planner on this
+          device and, when signed in, the account copy.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <button type="button" className={softBtn} onClick={() => downloadJson(data)}>
+            <Download className="h-3.5 w-3.5" aria-hidden /> Download JSON
+          </button>
+          <button type="button" className={softBtn} onClick={() => fileRef.current?.click()}>
+            <Upload className="h-3.5 w-3.5" aria-hidden /> Restore JSON
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            aria-label="Restore a planner backup file"
+            onChange={(event) => {
+              void restore(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-trim/30 bg-paper-deep/40 p-3">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+          <HardDriveDownload className="h-3.5 w-3.5" aria-hidden /> Where your data lives
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+          Without an account, everything stays in this browser. When signed in, the planner document and encrypted password
+          ciphertext sync to Enter Cloud; uploaded photos are part of that document. The password bank passphrase never leaves this
+          browser.
         </p>
       </div>
 

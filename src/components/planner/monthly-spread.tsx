@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, ListChecks, Plus, StickyNote, Target, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePlanner } from "@/lib/planner/store";
@@ -36,11 +36,23 @@ import {
 import { inputCls, tinyInputCls, softBtn, Field, FormDialog } from "./form";
 import { StickerLayer, StickerDock } from "./sticker-layer";
 import { getDecor } from "@/lib/planner/decor";
+import { useCalendar } from "@/lib/cloud/calendar-provider";
+import { eventDate, eventTimeLabel } from "@/lib/cloud/calendar-utils";
 
 export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
   const { data, today, update } = usePlanner();
   const [month, setMonth] = useState(monthKeyOf(today || todayIso()));
   const [activeDay, setActiveDay] = useState<string | null>(null);
+  const calendar = useCalendar();
+  const calendarDays = useMemo(() => monthDays(month), [month]);
+
+  useEffect(() => {
+    if (calendar.status !== "ready") return;
+    void calendar.refreshEvents(calendarDays[0], calendarDays[calendarDays.length - 1]);
+  }, [calendar.status, calendar.refreshEvents, calendarDays]);
+
+  const googleForDay = (day: string) =>
+    calendar.events.filter((event) => !event.plannerRef && eventDate(event) === day);
 
   const derived = useMemo(() => {
     if (!data) return null;
@@ -292,6 +304,7 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
                   <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-trim-deep" /> deadline</span>
                   <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#cf5a52]" /> crunch</span>
                   <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#7aa34a]" /> study block</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-sky" /> google</span>
                 </div>
                 <StickerDock pageKey={monthKey} />
               </div>
@@ -348,6 +361,18 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
                             );
                           })}
                           {deadlines.length > 2 ? <span className="text-[9px] text-ink-soft">+{deadlines.length - 2} more</span> : null}
+                          {googleForDay(day).slice(0, 1).map((event) => {
+                            const source = calendar.calendars.find((item) => item.id === event.calendarId);
+                            return (
+                              <span key={event.id} className="mt-0.5 flex items-center gap-1 truncate rounded bg-sky/35 px-1 text-[9px] font-medium leading-tight text-[#28536f]">
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full border border-white/70" style={{ backgroundColor: source?.color || "#9dc4e4" }} />
+                                <span className="truncate">{event.allDay ? "All day" : eventTimeLabel(event).split(" – ")[0]} · {event.title}</span>
+                              </span>
+                            );
+                          })}
+                          {googleForDay(day).length > 1 ? (
+                            <span className="text-[9px] text-[#28536f]">+{googleForDay(day).length - 1} google</span>
+                          ) : null}
                         </div>
                         {notes ? <p className="mt-1 line-clamp-2 font-hand text-[12px] leading-tight text-ink-soft">{notes}</p> : null}
                         {minutes > 0 ? <span className="mt-1 inline-block rounded-full bg-matcha/60 px-1.5 text-[9px] font-semibold text-[#3d5226]">{minutesToLabel(minutes)}</span> : null}
@@ -410,6 +435,7 @@ function DaySheet({
   collisionCount: Record<string, number>;
 }) {
   const { data, update } = usePlanner();
+  const calendar = useCalendar();
   const [pinCard, setPinCard] = useState("");
   if (!data) return null;
   const day = data.days[date] ?? { notes: "", checklist: [] };
@@ -498,6 +524,32 @@ function DaySheet({
             {quizzes.map((quiz) => (
               <li key={quiz.id}>Evening recall · {quiz.title}</li>
             ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {calendar.events.filter((event) => !event.plannerRef && eventDate(event) === date).length > 0 ? (
+        <div className="rounded-xl border border-sky/70 bg-sky/25 p-2.5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#28536f]">From Google Calendar</p>
+          <ul className="mt-1 space-y-1 text-[11px] text-ink">
+            {calendar.events
+              .filter((event) => !event.plannerRef && eventDate(event) === date)
+              .map((event) => (
+                <li key={event.id} className="flex items-start gap-1.5">
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#5f93b5]" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    {event.htmlLink ? (
+                      <a href={event.htmlLink} target="_blank" rel="noopener noreferrer" className="font-medium underline decoration-dotted">
+                        {event.title}
+                      </a>
+                    ) : (
+                      <span className="font-medium">{event.title}</span>
+                    )}
+                    <span className="text-ink-soft"> · {eventTimeLabel(event)}</span>
+                    {event.location ? <span className="text-ink-soft"> · {event.location}</span> : null}
+                  </span>
+                </li>
+              ))}
           </ul>
         </div>
       ) : null}

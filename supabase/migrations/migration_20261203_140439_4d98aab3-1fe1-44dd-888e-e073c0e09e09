@@ -1,0 +1,131 @@
+-- Account profiles: the first signed-in account owns the connected Google Calendar.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  email text,
+  display_name text,
+  role text not null default 'member' check (role in ('owner', 'member')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+create policy "profiles read own" on public.profiles
+  for select to authenticated
+  using (auth.uid() = id);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, display_name, role)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
+    case when exists (select 1 from public.profiles where role = 'owner') then 'member' else 'owner' end
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created_pudding_planner
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- One private planner document per account.
+create table if not exists public.planner_snapshots (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  document jsonb not null,
+  revision bigint not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.planner_snapshots enable row level security;
+
+create policy "planner snapshots read own" on public.planner_snapshots
+  for select to authenticated using (auth.uid() = user_id);
+create policy "planner snapshots insert own" on public.planner_snapshots
+  for insert to authenticated with check (auth.uid() = user_id);
+create policy "planner snapshots update own" on public.planner_snapshots
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "planner snapshots delete own" on public.planner_snapshots
+  for delete to authenticated using (auth.uid() = user_id);
+
+-- Password bank: only ciphertext, salt and IV. The passphrase never reaches the server.
+create table if not exists public.credential_vaults (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  version integer not null default 1,
+  kdf text not null default 'PBKDF2-SHA256',
+  iterations integer not null default 310000,
+  salt text not null,
+  iv text not null,
+  ciphertext text not null,
+  entry_count integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.credential_vaults enable row level security;
+
+create policy "vault read own" on public.credential_vaults
+  for select to authenticated using (auth.uid() = user_id);
+create policy "vault insert own" on public.credential_vaults
+  for insert to authenticated with check (auth.uid() = user_id);
+create policy "vault update own" on public.credential_vaults
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "vault delete own" on public.credential_vaults
+  for delete to authenticated using (auth.uid() = user_id);
+
+-- Google Calendar display preferences, scoped to one account.
+create table if not exists public.calendar_settings (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  account_email text,
+  selected_calendar_ids text[] not null default '{}',
+  push_calendar_id text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.calendar_settings enable row level security;
+
+create policy "calendar settings read own" on public.calendar_settings
+  for select to authenticated using (auth.uid() = user_id);
+create policy "calendar settings insert own" on public.calendar_settings
+  for insert to authenticated with check (auth.uid() = user_id);
+create policy "calendar settings update own" on public.calendar_settings
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "calendar settings delete own" on public.calendar_settings
+  for delete to authenticated using (auth.uid() = user_id);
+
+-- Mapping between planner items and the Google events the planner created.
+create table if not exists public.calendar_links (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  planner_kind text not null check (planner_kind in ('block', 'deadline')),
+  planner_id text not null,
+  calendar_id text not null,
+  google_event_id text not null,
+  google_updated text,
+  title text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, planner_kind, planner_id)
+);
+
+alter table public.calendar_links enable row level security;
+
+create index if not exists calendar_links_user_idx on public.calendar_links (user_id);
+
+create policy "calendar links read own" on public.calendar_links
+  for select to authenticated using (auth.uid() = user_id);
+create policy "calendar links insert own" on public.calendar_links
+  for insert to authenticated with check (auth.uid() = user_id);
+create policy "calendar links update own" on public.calendar_links
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "calendar links delete own" on public.calendar_links
+  for delete to authenticated using (auth.uid() = user_id);

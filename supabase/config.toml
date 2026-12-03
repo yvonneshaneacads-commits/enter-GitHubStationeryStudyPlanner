@@ -1,1 +1,4 @@
 project_id = "spry-bluet-b17bdd1l"
+
+[functions.google-calendar-6b487db1b3a7]
+verify_jwt = true
