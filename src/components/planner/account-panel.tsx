@@ -6,13 +6,14 @@ import { useAuth } from "@/lib/cloud/auth";
 import { usePlanner } from "@/lib/planner/store";
 import { StickerArt } from "./ui";
 import { InlineError, primaryBtn, softBtn } from "./form";
+import { GoogleSignInButton } from "./google-sign-in";
 
 function summary(data: { courses: unknown[]; cards: unknown[]; deliverables: unknown[] }) {
   return `${data.courses.length} courses · ${data.cards.length} cards · ${data.deliverables.length} deliverables`;
 }
 
 export function AccountPanel({ onOpenVault, onOpenCalendar }: { onOpenVault: () => void; onOpenCalendar: () => void }) {
-  const { user, profile, loading, error, signInWithGoogle, signOut, clearError } = useAuth();
+  const { user, profile, loading, error, signOut, clearError } = useAuth();
   const { data, cloud, syncNow, resolveCloudConflict } = usePlanner();
 
   if (loading) {
@@ -36,9 +37,7 @@ export function AccountPanel({ onOpenVault, onOpenCalendar }: { onOpenVault: () 
             Sign in with Google to sync your notebook, encrypted password bank and Google Calendar across your devices. Your
             planner still works on this device without an account.
           </p>
-          <button type="button" className={primaryBtn + " mx-auto mt-3"} onClick={() => void signInWithGoogle()}>
-            <Cloud className="h-3.5 w-3.5" aria-hidden /> Continue with Google
-          </button>
+          <GoogleSignInButton className="mt-3" />
         </div>
 
         <ul className="space-y-2">
@@ -59,8 +58,8 @@ export function AccountPanel({ onOpenVault, onOpenCalendar }: { onOpenVault: () 
 
         {error ? <InlineError>{error}</InlineError> : null}
         <p className="text-[10px] leading-relaxed text-ink-soft">
-          Guest mode keeps everything in this browser. The GitHub Pages build remains usable without signing in; Cloud features need
-          the Enter-hosted app to complete Google sign-in.
+          Guest mode keeps everything in this browser. Signing in works here and on the published app, and syncs your notebook,
+          password bank and calendar to your account.
         </p>
       </div>
     );

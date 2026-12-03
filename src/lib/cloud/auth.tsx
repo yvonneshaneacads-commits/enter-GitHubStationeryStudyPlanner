@@ -27,6 +27,7 @@ interface AuthContextValue {
   loading: boolean;
   error: string | null;
   signInWithGoogle: () => Promise<void>;
+  signInWithGoogleIdToken: (credential: string) => Promise<void>;
   signOut: () => Promise<void>;
   clearError: () => void;
 }
@@ -139,6 +140,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signInWithGoogleIdToken = useCallback(async (credential: string) => {
+    setError(null);
+    const { error: tokenError } = await supabase.auth.signInWithIdToken({
+      provider: "google",
+      token: credential,
+    });
+    if (tokenError) {
+      const message = tokenError.message || "";
+      setError(
+        /bad id token|audience|invalid/i.test(message)
+          ? "Google could not verify this sign-in. Add this site's address under Authorized JavaScript origins for the Google client, and make sure the same Client ID is configured in Enter Cloud."
+          : message || "Google sign-in could not be completed.",
+      );
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) setError(signOutError.message || "Could not sign out.");
@@ -148,8 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearError = useCallback(() => setError(null), []);
 
   const value = useMemo(
-    () => ({ user, session, profile, loading, error, signInWithGoogle, signOut, clearError }),
-    [user, session, profile, loading, error, signInWithGoogle, signOut, clearError],
+    () => ({ user, session, profile, loading, error, signInWithGoogle, signInWithGoogleIdToken, signOut, clearError }),
+    [user, session, profile, loading, error, signInWithGoogle, signInWithGoogleIdToken, signOut, clearError],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

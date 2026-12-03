@@ -30,9 +30,10 @@ import { buildPlannerPushItems, googleTimeZone } from "@/lib/cloud/calendar-util
 import { usePlanner } from "@/lib/planner/store";
 import { addDays, todayIso } from "@/lib/planner/date";
 import { FormDialog, InlineError, inputCls, primaryBtn, softBtn } from "./form";
+import { GoogleSignInButton } from "./google-sign-in";
 
 export function CalendarPanel() {
-  const { user, signInWithGoogle, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const { data } = usePlanner();
   const calendar = useCalendar();
   const [links, setLinks] = useState<CalendarLinkRow[]>([]);
@@ -224,9 +225,7 @@ export function CalendarPanel() {
         <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
           Google Calendar access is tied to your planner account. Sign in with Google, then refresh to load your calendars.
         </p>
-        <button type="button" className={primaryBtn + " mt-3"} onClick={() => void signInWithGoogle()} disabled={authLoading}>
-          Continue with Google
-        </button>
+        <GoogleSignInButton className="mt-3" />
       </div>
     );
   }
