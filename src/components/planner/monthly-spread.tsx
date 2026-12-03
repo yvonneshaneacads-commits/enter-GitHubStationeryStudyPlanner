@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, ListChecks, Plus, StickyNote, Target, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ListChecks, Plus, Sparkles, StickyNote, Target, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePlanner } from "@/lib/planner/store";
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/lib/planner/date";
 import { findCrunch, scheduleDeliverables, STATUS_META } from "@/lib/planner/scheduler";
 import { makeId } from "@/lib/planner/storage";
+import { setAccomplishment } from "@/lib/planner/accomplishments";
 import type { PaperStyle } from "@/lib/planner/types";
 import { Spread } from "./planner-app";
 import {
@@ -82,7 +83,11 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
       ).length;
     }
     const sortedOpen = [...open].sort((a, b) => a.due.localeCompare(b.due));
-    return { open: sortedOpen, crunch, schedule, byDay, byCourse, minutesByDay, collisionCount };
+    const winsByDay: Record<string, number> = {};
+    for (const win of data.accomplishments ?? []) {
+      winsByDay[win.date] = (winsByDay[win.date] ?? 0) + 1;
+    }
+    return { open: sortedOpen, crunch, schedule, byDay, byCourse, minutesByDay, collisionCount, winsByDay };
   }, [data, today]);
 
   if (!data || !derived) return null;
@@ -101,6 +106,51 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
       ...draft,
       months: { ...draft.months, [month]: recipe(draft.months[month] ?? { checklist: [], miniSchedule: [], memo: "" }) },
     }));
+  };
+
+  const toggleMonthItem = (id: string, done: boolean) => {
+    update((draft) => {
+      const current = draft.months[month] ?? { checklist: [], miniSchedule: [], memo: "" };
+      const item = current.checklist.find((entry) => entry.id === id);
+      if (!item) return draft;
+      return {
+        ...draft,
+        months: {
+          ...draft.months,
+          [month]: {
+            ...current,
+            checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, done } : entry)),
+          },
+        },
+        accomplishments: setAccomplishment(draft.accomplishments, {
+          sourceId: id,
+          source: "month",
+          date: todayIso(),
+          text: item.text,
+          done,
+        }),
+      };
+    });
+  };
+
+  const renameMonthItem = (id: string, text: string) => {
+    update((draft) => {
+      const current = draft.months[month] ?? { checklist: [], miniSchedule: [], memo: "" };
+      const item = current.checklist.find((entry) => entry.id === id);
+      return {
+        ...draft,
+        months: {
+          ...draft.months,
+          [month]: {
+            ...current,
+            checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, text } : entry)),
+          },
+        },
+        accomplishments: item?.done
+          ? setAccomplishment(draft.accomplishments, { sourceId: id, source: "month", date: todayIso(), text, done: true })
+          : draft.accomplishments,
+      };
+    });
   };
 
   const setPaper = (value: PaperStyle) => {
@@ -166,18 +216,8 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
                   className="mt-2"
                   items={note.checklist}
                   emptyLabel="Nothing on the list yet."
-                  onToggle={(id, next) =>
-                    updateMonth((current) => ({
-                      ...current,
-                      checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, done: next } : entry)),
-                    }))
-                  }
-                  onChangeText={(id, text) =>
-                    updateMonth((current) => ({
-                      ...current,
-                      checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, text } : entry)),
-                    }))
-                  }
+                  onToggle={toggleMonthItem}
+                  onChangeText={renameMonthItem}
                   onRemove={(id) => updateMonth((current) => ({ ...current, checklist: current.checklist.filter((entry) => entry.id !== id) }))}
                   onReorder={(fromId, toId) =>
                     updateMonth((current) => {
@@ -298,6 +338,7 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
                   <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#cf5a52]" /> crunch</span>
                   <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#7aa34a]" /> study block</span>
                   <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-sky" /> google</span>
+                  <span className="inline-flex items-center gap-1"><Sparkles className="h-2.5 w-2.5 text-[#7a6aa8]" /> accomplished</span>
                 </div>
                 <StickerDock pageKey={monthKey} />
               </div>
@@ -319,12 +360,13 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
                     const notes = data.days[day]?.notes;
                     const collision = deadlines.some((item) => derived.collisionCount[item.id]);
                     const minutes = derived.minutesByDay[day] ?? 0;
+                    const wins = derived.winsByDay[day] ?? 0;
                     return (
                       <button
                         type="button"
                         key={day}
                         onClick={() => setActiveDay(day)}
-                        aria-label={`${formatShort(day)} — ${deadlines.length} deadlines, ${minutesToLabel(minutes)} planned`}
+                        aria-label={`${formatShort(day)} — ${deadlines.length} deadlines, ${minutesToLabel(minutes)} planned${wins ? `, ${wins} accomplished` : ""}`}
                         className={cn(
                           "relative min-h-[104px] overflow-hidden rounded-lg border p-1.5 text-left align-top transition sm:min-h-[118px]",
                           inMonth ? "border-trim/25 bg-paper/75 hover:border-trim/60 hover:bg-butter/20" : "border-trim/15 bg-paper-deep/40 text-ink-soft/70",
@@ -341,7 +383,17 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
                           >
                             {Number(day.slice(8, 10))}
                           </span>
-                          {collision ? <span className="text-[9px] font-bold uppercase tracking-wide text-[#7c3330]">crunch</span> : null}
+                          <div className="flex items-center gap-1">
+                            {wins > 0 ? (
+                              <span
+                                className="inline-flex items-center gap-0.5 rounded-full bg-lavender/60 px-1 text-[9px] font-bold text-[#463563]"
+                                title={`${wins} accomplished`}
+                              >
+                                <Sparkles className="h-2.5 w-2.5" aria-hidden /> {wins}
+                              </span>
+                            ) : null}
+                            {collision ? <span className="text-[9px] font-bold uppercase tracking-wide text-[#7c3330]">crunch</span> : null}
+                          </div>
                         </div>
                         <div className="mt-1 space-y-0.5">
                           {deadlines.slice(0, 2).map((item) => {
@@ -441,6 +493,53 @@ function DaySheet({
     update((draft) => ({ ...draft, days: { ...draft.days, [date]: recipe(draft.days[date] ?? { notes: "", checklist: [] }) } }));
   };
 
+  const toggleDayItem = (id: string, done: boolean) => {
+    update((draft) => {
+      const current = draft.days[date] ?? { notes: "", checklist: [] };
+      const item = current.checklist.find((entry) => entry.id === id);
+      if (!item) return draft;
+      return {
+        ...draft,
+        days: {
+          ...draft.days,
+          [date]: {
+            ...current,
+            checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, done } : entry)),
+          },
+        },
+        accomplishments: setAccomplishment(draft.accomplishments, {
+          sourceId: id,
+          source: "day",
+          date,
+          text: item.text,
+          done,
+        }),
+      };
+    });
+  };
+
+  const renameDayItem = (id: string, text: string) => {
+    update((draft) => {
+      const current = draft.days[date] ?? { notes: "", checklist: [] };
+      const item = current.checklist.find((entry) => entry.id === id);
+      return {
+        ...draft,
+        days: {
+          ...draft.days,
+          [date]: {
+            ...current,
+            checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, text } : entry)),
+          },
+        },
+        accomplishments: item?.done
+          ? setAccomplishment(draft.accomplishments, { sourceId: id, source: "day", date, text, done: true })
+          : draft.accomplishments,
+      };
+    });
+  };
+
+  const wins = (data.accomplishments ?? []).filter((entry) => entry.date === date);
+
   return (
     <FormDialog
       open={open}
@@ -468,18 +567,8 @@ function DaySheet({
           className="mt-1.5"
           items={day.checklist}
           emptyLabel="No day details yet."
-          onToggle={(id, next) =>
-            patchDay((current) => ({
-              ...current,
-              checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, done: next } : entry)),
-            }))
-          }
-          onChangeText={(id, text) =>
-            patchDay((current) => ({
-              ...current,
-              checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, text } : entry)),
-            }))
-          }
+          onToggle={toggleDayItem}
+          onChangeText={renameDayItem}
           onRemove={(id) => patchDay((current) => ({ ...current, checklist: current.checklist.filter((entry) => entry.id !== id) }))}
           onReorder={(fromId, toId) =>
             patchDay((current) => {
@@ -493,6 +582,25 @@ function DaySheet({
             })
           }
         />
+      </div>
+
+      <div>
+        <SectionTitle icon={Sparkles}>Accomplished</SectionTitle>
+        {wins.length === 0 ? (
+          <p className="mt-1.5 text-[11px] italic text-ink-soft">Tick a checklist item and it is recorded here for this day.</p>
+        ) : (
+          <ul className="mt-1.5 space-y-1">
+            {wins.map((win) => (
+              <li key={win.id} className="flex items-start gap-1.5 rounded-lg bg-butter/35 px-2 py-1 text-[11px] text-ink">
+                <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-trim-deep" aria-hidden />
+                <span className="min-w-0 flex-1">{win.text}</span>
+                <span className="shrink-0 rounded-full bg-paper/80 px-1.5 text-[9px] font-semibold text-ink-soft">
+                  {win.source === "month" ? "month list" : "day list"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {deliverables.length > 0 ? (

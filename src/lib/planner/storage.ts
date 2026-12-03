@@ -24,6 +24,19 @@ function sanitise(data: PlannerData): PlannerData {
     groups: data.groups.map((group) => ({ ...group, color: asPastel(group.color) })),
     statuses: data.statuses.map((status) => ({ ...status, color: asPastel(status.color) })),
     goals: data.goals.map((goal) => ({ ...goal, accent: asPastel(goal.accent) })),
+    accomplishments: (Array.isArray(data.accomplishments) ? data.accomplishments : [])
+      .filter(
+        (entry) =>
+          entry &&
+          typeof entry.date === "string" &&
+          typeof entry.text === "string" &&
+          typeof entry.sourceId === "string",
+      )
+      .map((entry) => ({
+        ...entry,
+        source: entry.source === "month" ? "month" : "day",
+        createdAt: typeof entry.createdAt === "string" ? entry.createdAt : new Date().toISOString(),
+      })),
     cards: data.cards.map((card) => ({
       ...card,
       frame: FRAMES.includes(card.frame) ? card.frame : "clean",

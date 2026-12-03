@@ -175,6 +175,18 @@ export interface DayNote {
   checklist: ChecklistItem[];
 }
 
+/** A checklist item that was ticked off, kept as a dated record of progress. */
+export interface Accomplishment {
+  id: string;
+  /** ISO day the item was completed. */
+  date: string;
+  text: string;
+  source: "month" | "day";
+  /** The checklist item this came from, so un-ticking it removes the record. */
+  sourceId: string;
+  createdAt: string;
+}
+
 export interface Sticker {
   id: string;
   kind: StickerKind;
@@ -234,6 +246,7 @@ export interface PlannerData {
   statuses: StatusPill[];
   cards: HubCard[];
   goals: Goal[];
+  accomplishments: Accomplishment[];
   days: Record<string, DayNote>;
   months: Record<string, MonthNote>;
   weeks: Record<string, WeekNote>;

@@ -89,6 +89,7 @@ export function WeeklySpread() {
   const quizzes = data.quizzes.filter((quiz) => days.includes(quiz.scheduledFor));
   const pins = data.pins.filter((pin) => pin.pageKey === pageKey || (pin.day && days.includes(pin.day)));
   const openDeliverables = data.deliverables.filter((item) => !item.done && days.includes(item.due));
+  const wins = (data.accomplishments ?? []).filter((win) => days.includes(win.date));
 
   const setPaper = (value: PaperStyle) => {
     update((draft) => ({
@@ -117,7 +118,7 @@ export function WeeklySpread() {
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-trim-deep">Weekly spread</p>
                 <h2 className="font-display text-[24px] leading-tight text-ink">{formatWeekRange(week)}</h2>
-                <HandTitle className="text-ink-soft">week {weekKeyOf(week).split("-W")[1]} · {minutesToLabel(derived.minutes)} planned</HandTitle>
+                <HandTitle className="text-ink-soft">week {weekKeyOf(week).split("-W")[1]} · {minutesToLabel(derived.minutes)} planned{wins.length > 0 ? ` · ${wins.length} win${wins.length === 1 ? "" : "s"}` : ""}</HandTitle>
               </div>
               <div className="flex items-center gap-1">
                 <button type="button" aria-label="Previous week" className={softBtn + " !px-2"} onClick={() => setWeek(addDays(week, -7))}>
@@ -304,6 +305,40 @@ export function WeeklySpread() {
                 }
                 className="mt-1.5 w-full resize-none rounded-xl border border-trim/30 bg-paper/75 p-2.5 font-hand text-lg leading-snug text-ink outline-none focus:border-trim-deep focus:bg-paper"
               />
+            </div>
+
+            <div className="mt-3">
+              <SectionTitle icon={Sparkles}>Wins this week</SectionTitle>
+              {wins.length === 0 ? (
+                <EmptyNote className="mt-1.5">
+                  Check something off a checklist and it is saved here for the day you finished it.
+                </EmptyNote>
+              ) : (
+                <ul className="mt-1.5 space-y-1.5">
+                  {days.map((day) => {
+                    const dayWins = wins.filter((win) => win.date === day);
+                    if (dayWins.length === 0) return null;
+                    return (
+                      <li key={day} className="rounded-xl border border-trim/25 bg-paper/70 p-2">
+                        <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-trim-deep">
+                          {DAY_LABELS[dayKeyOf(day)]} · {formatShort(day)}
+                        </p>
+                        <ul className="mt-1 space-y-0.5">
+                          {dayWins.map((win) => (
+                            <li key={win.id} className="flex items-start gap-1 text-[11px] text-ink">
+                              <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-trim-deep" aria-hidden />
+                              <span className="min-w-0 flex-1">{win.text}</span>
+                              {win.source === "month" ? (
+                                <span className="shrink-0 text-[9px] text-ink-soft">month list</span>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
 
             <div className="mt-3">

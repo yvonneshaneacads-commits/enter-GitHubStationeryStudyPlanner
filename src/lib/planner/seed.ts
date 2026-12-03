@@ -53,6 +53,7 @@ export function emptyData(partial: Partial<PlannerData> = {}): PlannerData {
     statuses: DEFAULT_STATUSES,
     cards: [],
     goals: [],
+    accomplishments: [],
     days: {},
     months: {},
     weeks: {},
@@ -250,6 +251,24 @@ export function seedData(): PlannerData {
     ],
     cards,
     goals,
+    accomplishments: [
+      {
+        id: "win-1",
+        date: today,
+        text: "Print token sheet",
+        source: "day",
+        sourceId: "day-1",
+        createdAt: `${today}T09:20:00.000Z`,
+      },
+      {
+        id: "win-2",
+        date: today,
+        text: "Lock the component library scope",
+        source: "month",
+        sourceId: "m-1",
+        createdAt: `${today}T10:05:00.000Z`,
+      },
+    ],
     days: {
       [today]: {
         notes: "Studio critique prep — bring the token sheet and two motion studies.",
