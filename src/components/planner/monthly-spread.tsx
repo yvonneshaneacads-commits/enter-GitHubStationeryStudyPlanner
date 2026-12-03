@@ -28,12 +28,12 @@ import {
   HandTitle,
   PAPER_LABELS,
   Page,
-  PrettyCheckbox,
   SectionTitle,
   SoftChip,
   ToneChip,
 } from "./ui";
 import { inputCls, tinyInputCls, softBtn, Field, FormDialog } from "./form";
+import { ChecklistList } from "./checklist-list";
 import { StickerLayer, StickerDock } from "./sticker-layer";
 import { getDecor } from "@/lib/planner/decor";
 import { useCalendar } from "@/lib/cloud/calendar-provider";
@@ -162,42 +162,35 @@ export function MonthlySpread({ onOpenGoals }: { onOpenGoals: () => void }) {
                 <SectionTitle icon={ListChecks} action={<button type="button" className="text-[10px] font-bold text-trim-deep" onClick={() => updateMonth((current) => ({ ...current, checklist: [...current.checklist, { id: makeId("chk"), text: "", done: false }] }))}>+ Add</button>}>
                   Checklist
                 </SectionTitle>
-                <ul className="mt-2 space-y-1.5">
-                  {note.checklist.length === 0 ? <li className="text-[11px] italic text-ink-soft/80">Nothing on the list yet.</li> : null}
-                  {note.checklist.map((item) => (
-                    <li key={item.id} className="group flex items-center gap-2">
-                      <PrettyCheckbox
-                        checked={item.done}
-                        label={item.text || "Checklist item"}
-                        onChange={(next) =>
-                          updateMonth((current) => ({
-                            ...current,
-                            checklist: current.checklist.map((entry) => (entry.id === item.id ? { ...entry, done: next } : entry)),
-                          }))
-                        }
-                      />
-                      <input
-                        value={item.text}
-                        placeholder="Write a task…"
-                        onChange={(event) =>
-                          updateMonth((current) => ({
-                            ...current,
-                            checklist: current.checklist.map((entry) => (entry.id === item.id ? { ...entry, text: event.target.value } : entry)),
-                          }))
-                        }
-                        className={cn(tinyInputCls, "border-transparent bg-transparent px-1", item.done && "text-ink-soft/70 line-through")}
-                      />
-                      <button
-                        type="button"
-                        aria-label="Remove checklist item"
-                        className="opacity-100 transition hover:text-[#7c3330] md:opacity-0 md:group-hover:opacity-100"
-                        onClick={() => updateMonth((current) => ({ ...current, checklist: current.checklist.filter((entry) => entry.id !== item.id) }))}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <ChecklistList
+                  className="mt-2"
+                  items={note.checklist}
+                  emptyLabel="Nothing on the list yet."
+                  onToggle={(id, next) =>
+                    updateMonth((current) => ({
+                      ...current,
+                      checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, done: next } : entry)),
+                    }))
+                  }
+                  onChangeText={(id, text) =>
+                    updateMonth((current) => ({
+                      ...current,
+                      checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, text } : entry)),
+                    }))
+                  }
+                  onRemove={(id) => updateMonth((current) => ({ ...current, checklist: current.checklist.filter((entry) => entry.id !== id) }))}
+                  onReorder={(fromId, toId) =>
+                    updateMonth((current) => {
+                      const from = current.checklist.findIndex((entry) => entry.id === fromId);
+                      const to = current.checklist.findIndex((entry) => entry.id === toId);
+                      if (from < 0 || to < 0 || from === to) return current;
+                      const checklist = [...current.checklist];
+                      const [moved] = checklist.splice(from, 1);
+                      checklist.splice(to, 0, moved);
+                      return { ...current, checklist };
+                    })
+                  }
+                />
               </section>
 
               <section className="rounded-2xl border border-trim/35 bg-paper/80 p-3">
@@ -471,31 +464,35 @@ function DaySheet({
         <SectionTitle icon={ListChecks} action={<button type="button" className="text-[10px] font-bold text-trim-deep" onClick={() => patchDay((current) => ({ ...current, checklist: [...current.checklist, { id: makeId("day"), text: "", done: false }] }))}>+ Add</button>}>
           Day checklist
         </SectionTitle>
-        <ul className="mt-1.5 space-y-1">
-          {day.checklist.map((item) => (
-            <li key={item.id} className="flex items-center gap-2">
-              <PrettyCheckbox
-                checked={item.done}
-                label={item.text || "Day checklist item"}
-                onChange={(next) =>
-                  patchDay((current) => ({ ...current, checklist: current.checklist.map((entry) => (entry.id === item.id ? { ...entry, done: next } : entry)) }))
-                }
-              />
-              <input
-                value={item.text}
-                placeholder="Small next action…"
-                className={tinyInputCls}
-                onChange={(event) =>
-                  patchDay((current) => ({ ...current, checklist: current.checklist.map((entry) => (entry.id === item.id ? { ...entry, text: event.target.value } : entry)) }))
-                }
-              />
-              <button type="button" aria-label="Remove day checklist item" onClick={() => patchDay((current) => ({ ...current, checklist: current.checklist.filter((entry) => entry.id !== item.id) }))}>
-                <X className="h-3 w-3 text-ink-soft" />
-              </button>
-            </li>
-          ))}
-          {day.checklist.length === 0 ? <li className="text-[11px] italic text-ink-soft">No day details yet.</li> : null}
-        </ul>
+        <ChecklistList
+          className="mt-1.5"
+          items={day.checklist}
+          emptyLabel="No day details yet."
+          onToggle={(id, next) =>
+            patchDay((current) => ({
+              ...current,
+              checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, done: next } : entry)),
+            }))
+          }
+          onChangeText={(id, text) =>
+            patchDay((current) => ({
+              ...current,
+              checklist: current.checklist.map((entry) => (entry.id === id ? { ...entry, text } : entry)),
+            }))
+          }
+          onRemove={(id) => patchDay((current) => ({ ...current, checklist: current.checklist.filter((entry) => entry.id !== id) }))}
+          onReorder={(fromId, toId) =>
+            patchDay((current) => {
+              const from = current.checklist.findIndex((entry) => entry.id === fromId);
+              const to = current.checklist.findIndex((entry) => entry.id === toId);
+              if (from < 0 || to < 0 || from === to) return current;
+              const checklist = [...current.checklist];
+              const [moved] = checklist.splice(from, 1);
+              checklist.splice(to, 0, moved);
+              return { ...current, checklist };
+            })
+          }
+        />
       </div>
 
       {deliverables.length > 0 ? (
