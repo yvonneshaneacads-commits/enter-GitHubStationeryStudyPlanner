@@ -29,6 +29,7 @@ export function StickerLayer({
   const [selected, setSelected] = useState<Selected>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const draggingRef = useRef<Dragging | null>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const start = useRef({ x: 0, y: 0 });
   if (!data) return null;
   const page = getDecor(data, pageKey);
@@ -68,15 +69,17 @@ export function StickerLayer({
 
   const handleKey = (event: React.KeyboardEvent, type: "sticker" | "photo", item: Sticker | Photo) => {
     if (!editable) return;
-    const step = event.shiftKey ? 5 : 1;
+    const step = event.shiftKey ? 2.5 : 0.5;
+    const resize = event.shiftKey ? 8 : 4;
+    const rotate = event.shiftKey ? 5 : 3;
     if (event.key === "ArrowLeft") { event.preventDefault(); patch(type, item.id, { x: clamp(item.x - step, 0, 96) }); }
     else if (event.key === "ArrowRight") { event.preventDefault(); patch(type, item.id, { x: clamp(item.x + step, 0, 96) }); }
     else if (event.key === "ArrowUp") { event.preventDefault(); patch(type, item.id, { y: clamp(item.y - step, 0, 96) }); }
     else if (event.key === "ArrowDown") { event.preventDefault(); patch(type, item.id, { y: clamp(item.y + step, 0, 96) }); }
-    else if (event.key === "+" || event.key === "=") { event.preventDefault(); patch(type, item.id, { size: clamp(item.size + 6, 24, 320) }); }
-    else if (event.key === "-") { event.preventDefault(); patch(type, item.id, { size: clamp(item.size - 6, 24, 320) }); }
-    else if (event.key === "[") { event.preventDefault(); patch(type, item.id, { rotation: item.rotation - 5 }); }
-    else if (event.key === "]") { event.preventDefault(); patch(type, item.id, { rotation: item.rotation + 5 }); }
+    else if (event.key === "+" || event.key === "=") { event.preventDefault(); patch(type, item.id, { size: clamp(item.size + resize, 24, 320) }); }
+    else if (event.key === "-") { event.preventDefault(); patch(type, item.id, { size: clamp(item.size - resize, 24, 320) }); }
+    else if (event.key === "[") { event.preventDefault(); patch(type, item.id, { rotation: item.rotation - rotate }); }
+    else if (event.key === "]") { event.preventDefault(); patch(type, item.id, { rotation: item.rotation + rotate }); }
     else if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); remove(type, item.id); }
     else if (event.key === "Escape") setSelected(null);
   };
@@ -89,8 +92,8 @@ export function StickerLayer({
     if (!editable) return;
     event.stopPropagation();
     setSelected({ type, id: item.id });
-    const bounds = event.currentTarget.getBoundingClientRect();
-    if (bounds.width === 0 || bounds.height === 0) return;
+    const bounds = layerRef.current?.getBoundingClientRect();
+    if (!bounds || bounds.width === 0 || bounds.height === 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     start.current = { x: event.clientX, y: event.clientY };
     const next: Dragging = {
@@ -183,10 +186,10 @@ export function StickerLayer({
             role="toolbar"
             aria-label="Sticker controls"
           >
-            <ToolButton label="Rotate left" onClick={() => patch(type, item.id, { rotation: item.rotation - 10 })}><RotateCcw className="h-3.5 w-3.5" /></ToolButton>
-            <ToolButton label="Rotate right" onClick={() => patch(type, item.id, { rotation: item.rotation + 10 })}><RotateCw className="h-3.5 w-3.5" /></ToolButton>
-            <ToolButton label="Smaller" onClick={() => patch(type, item.id, { size: clamp(item.size - 8, 24, 320) })}><Minus className="h-3.5 w-3.5" /></ToolButton>
-            <ToolButton label="Bigger" onClick={() => patch(type, item.id, { size: clamp(item.size + 8, 24, 320) })}><Plus className="h-3.5 w-3.5" /></ToolButton>
+            <ToolButton label="Rotate left" onClick={() => patch(type, item.id, { rotation: item.rotation - 5 })}><RotateCcw className="h-3.5 w-3.5" /></ToolButton>
+            <ToolButton label="Rotate right" onClick={() => patch(type, item.id, { rotation: item.rotation + 5 })}><RotateCw className="h-3.5 w-3.5" /></ToolButton>
+            <ToolButton label="Smaller" onClick={() => patch(type, item.id, { size: clamp(item.size - 4, 24, 320) })}><Minus className="h-3.5 w-3.5" /></ToolButton>
+            <ToolButton label="Bigger" onClick={() => patch(type, item.id, { size: clamp(item.size + 4, 24, 320) })}><Plus className="h-3.5 w-3.5" /></ToolButton>
             <ToolButton label="Bring to front" onClick={() => bringToFront(type, item.id, item.z)}><ArrowUpToLine className="h-3.5 w-3.5" /></ToolButton>
             <ToolButton label="Remove" onClick={() => remove(type, item.id)}><Trash2 className="h-3.5 w-3.5" /></ToolButton>
           </div>
@@ -196,7 +199,7 @@ export function StickerLayer({
   };
 
   return (
-    <div className={cn("pointer-events-none absolute inset-0 z-20 overflow-visible", className)} aria-label="Sticker and photo layer">
+    <div ref={layerRef} className={cn("pointer-events-none absolute inset-0 z-20 overflow-visible", className)} aria-label="Sticker and photo layer">
       {page.stickers.map((item) => renderItem("sticker", item))}
       {page.photos.map((item) => renderItem("photo", item))}
     </div>
