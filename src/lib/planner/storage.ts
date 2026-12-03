@@ -2,6 +2,7 @@ import { emptyData, seedData } from "./seed.ts";
 import type { CardFrame, PaperStyle, Pastel, PlannerData, Platform } from "./types.ts";
 
 export const STORAGE_KEY = "pudding-planner:v1";
+export const SAMPLE_REFERENCE_KEY = "pudding-planner:sample-reference:v1";
 
 const PASTELS: Pastel[] = ["butter", "matcha", "strawberry", "sky", "lavender"];
 const PAPERS: PaperStyle[] = ["grid", "dot", "lined", "blank"];
@@ -183,6 +184,53 @@ export function downloadJson(data: PlannerData): void {
 export function clearLocal(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(STORAGE_KEY);
+}
+
+export interface SampleReference {
+  savedAt: string;
+  data: PlannerData;
+}
+
+export function saveSampleReference(data: PlannerData): { ok: boolean; error?: string } {
+  if (typeof window === "undefined") return { ok: false, error: "This browser cannot store the sample reference." };
+  try {
+    window.localStorage.setItem(SAMPLE_REFERENCE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), data }));
+    return { ok: true };
+  } catch (error) {
+    const isQuota =
+      error instanceof DOMException &&
+      (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED");
+    return {
+      ok: false,
+      error: isQuota
+        ? "This browser is out of space, so the sample could not be kept. Export a backup, remove a large photo, and try again."
+        : "The sample could not be saved on this device. Your current workspace was left unchanged.",
+    };
+  }
+}
+
+export function loadSampleReference(): SampleReference | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SAMPLE_REFERENCE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: unknown; data?: unknown };
+    if (typeof parsed?.savedAt !== "string" || !parsed.data) return null;
+    const validation = validateImported(parsed.data);
+    if (!validation.ok || !validation.data) return null;
+    return { savedAt: parsed.savedAt, data: validation.data };
+  } catch {
+    return null;
+  }
+}
+
+export function clearSampleReference(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(SAMPLE_REFERENCE_KEY);
+  } catch {
+    // A missing reference is harmless.
+  }
 }
 
 export async function compressImage(file: File, maxSize = 900, quality = 0.82): Promise<string> {

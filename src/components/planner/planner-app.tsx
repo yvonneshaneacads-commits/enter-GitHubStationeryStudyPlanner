@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, CalendarDays, Check, Cloud, CloudOff, Download, HardDriveDownload, KeyRound, Loader2, Settings2, Upload, X } from "lucide-react";
+import { AlertTriangle, BookOpen, CalendarDays, Check, Cloud, CloudOff, Download, HardDriveDownload, KeyRound, Loader2, Settings2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PlannerProvider, usePlanner } from "@/lib/planner/store";
 import { AuthProvider, useAuth } from "@/lib/cloud/auth";
 import { CalendarProvider } from "@/lib/cloud/calendar-provider";
-import { downloadJson, parseBackup } from "@/lib/planner/storage";
+import { clearSampleReference, downloadJson, loadSampleReference, parseBackup, saveSampleReference, type SampleReference } from "@/lib/planner/storage";
+import { seedData } from "@/lib/planner/seed";
 import type { PaperStyle, PlannerData, TabId } from "@/lib/planner/types";
 import { ACCENTS, PAPER_LABELS, PASTELS, Page, StickerArt } from "./ui";
 import { Field, FormDialog, inputCls, primaryBtn, softBtn } from "./form";
@@ -21,6 +22,7 @@ import { StickersSpread } from "./stickers-spread";
 import { formatLong } from "@/lib/planner/date";
 import { OpeningSplash } from "./opening-splash";
 import { CloudDialog, type CloudTab } from "./cloud-dialog";
+import { SampleReferenceDialog } from "./sample-reference-dialog";
 
 export function PlannerApp() {
   return (
@@ -235,8 +237,18 @@ function SettingsDialog({
   update: (recipe: (draft: PlannerData) => PlannerData) => void;
 }) {
   const [confirmFresh, setConfirmFresh] = useState(false);
-  const { startFresh, replace } = usePlanner();
+  const [sampleRef, setSampleRef] = useState<SampleReference | null>(null);
+  const [referenceOpen, setReferenceOpen] = useState(false);
+  const { startFresh, startOwnWorkspace, replace } = usePlanner();
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setSampleRef(loadSampleReference());
+    } else {
+      setReferenceOpen(false);
+    }
+  }, [open]);
 
   const restore = async (file: File | undefined) => {
     if (!file) return;
@@ -251,10 +263,11 @@ function SettingsDialog({
   };
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Planner settings"
+    <>
+      <FormDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Planner settings"
       description="Paper, palette and the study hours the scheduler uses."
       footer={
         <>
@@ -363,11 +376,67 @@ function SettingsDialog({
         </p>
       </div>
 
+      {sampleRef ? (
+        <div className="rounded-xl border border-trim/30 bg-butter/25 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <BookOpen className="h-3.5 w-3.5" aria-hidden /> Sample workspace reference
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+            Saved {new Date(sampleRef.savedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} on
+            this device. Open it to review the demo courses, deadlines, cards and notes without changing your current planner.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" className={softBtn} onClick={() => setReferenceOpen(true)}>
+              <BookOpen className="h-3.5 w-3.5" aria-hidden /> Open reference
+            </button>
+            <button
+              type="button"
+              className={softBtn}
+              onClick={() => {
+                if (!window.confirm("Remove the saved sample reference from this browser?")) return;
+                clearSampleReference();
+                setSampleRef(null);
+                toast.success("Sample reference removed.");
+              }}
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      ) : !data.settings.sample ? (
+        <div className="rounded-xl border border-trim/30 bg-paper-deep/40 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <BookOpen className="h-3.5 w-3.5" aria-hidden /> Sample workspace reference
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+            No demo reference is saved. You can keep a copy now to revisit the example courses, cards and planner notes later.
+          </p>
+          <button
+            type="button"
+            className={softBtn + " mt-2"}
+            onClick={() => {
+              const saved = saveSampleReference(seedData());
+              if (!saved.ok) {
+                toast.error(saved.error ?? "Could not save the demo reference.");
+                return;
+              }
+              setSampleRef(loadSampleReference());
+              toast.success("Demo workspace saved as a reference.");
+            }}
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden /> Save demo reference
+          </button>
+        </div>
+      ) : null}
+
       <div className="rounded-xl border border-[#e0a5a0] bg-strawberry/25 p-3">
-        <p className="text-xs font-semibold text-[#7c3330]">Start a fresh workspace</p>
+        <p className="text-xs font-semibold text-[#7c3330]">
+          {data.settings.sample ? "Start my own workspace" : "Start a fresh workspace"}
+        </p>
         <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-          Removes every course, card, goal, note and sticker from this browser and keeps your groups and statuses. Export a backup
-          first if you might want the sample back.
+          {data.settings.sample
+            ? "Keeps the demo as a reference in Settings, then opens an empty planner for your own courses, cards and notes."
+            : "Removes every course, card, goal, note and sticker from this browser and keeps your groups and statuses. Export a backup first if you might want the sample back."}
         </p>
         {confirmFresh ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -375,28 +444,45 @@ function SettingsDialog({
               type="button"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#b8544c] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#9d453e]"
               onClick={() => {
-                startFresh();
+                const keepSample = data.settings.sample;
+                if (keepSample) {
+                  const result = startOwnWorkspace();
+                  if (!result.ok) {
+                    toast.error(result.error ?? "Could not keep the sample reference.");
+                    return;
+                  }
+                } else {
+                  startFresh();
+                }
                 setConfirmFresh(false);
                 onOpenChange(false);
-                toast.success("Fresh workspace ready.");
+                toast.success(keepSample ? "Sample saved as a reference. Your new workspace is ready." : "Fresh workspace ready.");
               }}
             >
-              <Check className="h-3.5 w-3.5" aria-hidden /> Yes, clear everything
+              <Check className="h-3.5 w-3.5" aria-hidden /> {data.settings.sample ? "Yes, keep sample & start" : "Yes, clear everything"}
             </button>
             <button type="button" className={softBtn} onClick={() => setConfirmFresh(false)}>Cancel</button>
           </div>
         ) : (
           <button type="button" className="mt-2 text-[11px] font-bold text-[#7c3330] underline decoration-dotted" onClick={() => setConfirmFresh(true)}>
-            Clear all planner data…
+            {data.settings.sample ? "Start my workspace…" : "Clear all planner data…"}
           </button>
         )}
       </div>
-    </FormDialog>
+      </FormDialog>
+      {sampleRef ? (
+        <SampleReferenceDialog
+          open={referenceOpen}
+          onOpenChange={setReferenceOpen}
+          reference={sampleRef}
+        />
+      ) : null}
+    </>
   );
 }
 
 function SampleBanner() {
-  const { startFresh } = usePlanner();
+  const { startOwnWorkspace } = usePlanner();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -413,7 +499,7 @@ function SampleBanner() {
         open={open}
         onOpenChange={setOpen}
         title="Start your own workspace"
-        description="This clears the demo courses, cards, goals and planner notes from this browser."
+        description="The demo is kept as a reference, then an empty workspace opens for your own courses and notes."
         footer={
           <>
             <button type="button" className={softBtn} onClick={() => setOpen(false)}>Keep the sample</button>
@@ -421,20 +507,27 @@ function SampleBanner() {
               type="button"
               className={primaryBtn}
               onClick={() => {
-                startFresh();
+                const result = startOwnWorkspace();
+                if (!result.ok) {
+                  toast.error(result.error ?? "Could not keep the sample reference.");
+                  return;
+                }
                 setOpen(false);
-                toast.success("Sample cleared. Just the empty planner is left.");
+                toast.success("Sample saved as a reference in Settings. Your new workspace is ready.");
               }}
             >
-              Start fresh
+              Start my workspace
             </button>
           </>
         }
       >
-        <p className="text-xs leading-relaxed text-ink-soft">
-          Prefer to keep the sample as a template? Leave it for now, open Settings, and use Backup JSON to save a copy before
-          clearing anything.
-        </p>
+        <div className="rounded-xl border border-trim/30 bg-butter/30 p-3 text-xs leading-relaxed text-ink-soft">
+          <p className="font-semibold text-ink">The sample will be saved, not deleted.</p>
+          <p className="mt-1">
+            A copy of the demo courses, cards, goals, notes and pages stays on this device as a reference. Your new workspace starts
+            empty, and the reference can be opened from <span className="font-semibold">Settings → Sample workspace reference</span>.
+          </p>
+        </div>
       </FormDialog>
     </>
   );

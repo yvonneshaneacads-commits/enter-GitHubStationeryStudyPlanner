@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { loadLocal, newWorkspace, saveLocal } from "./storage.ts";
+import { loadLocal, newWorkspace, saveLocal, saveSampleReference } from "./storage.ts";
 import type { PlannerData } from "./types.ts";
 import { todayIso } from "./date.ts";
 import { useAuth } from "@/lib/cloud/auth";
@@ -52,6 +52,7 @@ interface PlannerContextValue {
   update: (recipe: (draft: PlannerData) => PlannerData) => void;
   replace: (next: PlannerData) => void;
   startFresh: () => void;
+  startOwnWorkspace: () => { ok: boolean; error?: string };
   dismissStorageError: () => void;
   syncNow: () => void;
   resolveCloudConflict: (choice: "cloud" | "local") => void;
@@ -321,6 +322,17 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     replace(newWorkspace());
   }, [replace]);
 
+  const startOwnWorkspace = useCallback(() => {
+    const current = dataRef.current;
+    if (!current) return { ok: false, error: "The planner is still loading." };
+    if (current.settings.sample) {
+      const saved = saveSampleReference(current);
+      if (!saved.ok) return saved;
+    }
+    replace(newWorkspace());
+    return { ok: true };
+  }, [replace]);
+
   const dismissStorageError = useCallback(() => setStorageError(null), []);
 
   const syncNow = useCallback(() => {
@@ -369,6 +381,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       update,
       replace,
       startFresh,
+      startOwnWorkspace,
       dismissStorageError,
       syncNow,
       resolveCloudConflict,
@@ -382,6 +395,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       update,
       replace,
       startFresh,
+      startOwnWorkspace,
       dismissStorageError,
       syncNow,
       resolveCloudConflict,
