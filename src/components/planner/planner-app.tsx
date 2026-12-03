@@ -376,6 +376,22 @@ function SettingsDialog({
         </p>
       </div>
 
+      <div className="rounded-xl border border-trim/30 bg-paper/70 p-3">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+          <Download className="h-3.5 w-3.5" aria-hidden /> Install as an app
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+          On Android Chrome, open the browser menu and choose <span className="font-semibold text-ink">Install app</span> or{" "}
+          <span className="font-semibold text-ink">Add to Home screen</span>. On Mac, use{" "}
+          <span className="font-semibold text-ink">Safari → File → Add to Dock</span>, or Chrome&apos;s install icon in the address
+          bar and choose <span className="font-semibold text-ink">Install page as app</span>.
+        </p>
+        <p className="mt-1 text-[10px] leading-relaxed text-ink-soft">
+          Installing is available on the published HTTPS site, not the local preview. The installed app opens in its own window and
+          keeps the guest planner available offline; cloud sync, the password bank and Google Calendar still need a connection.
+        </p>
+      </div>
+
       {sampleRef ? (
         <div className="rounded-xl border border-trim/30 bg-butter/25 p-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">

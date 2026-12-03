@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "../globals.css";
 import { SiteLayout } from "@/components/site-layout";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { GoogleAnalytics } from "@/components/measurement/google-analytics";
 import { GoogleAnalyticsHead } from "@/components/measurement/google-analytics-head";
 import { EnterAnalytics } from "@/enter/analytics";
@@ -13,6 +14,16 @@ import { renderPolicyAllowsSeo } from "../../../enter/lib/render-policy-values.m
 import { defaultPageRobots } from "@/seo/site-indexable";
 
 export const metadata: Metadata = {
+  manifest: "manifest.webmanifest",
+  applicationName: "Pudding Planner",
+  appleWebApp: {
+    capable: true,
+    title: "Pudding Planner",
+    statusBarStyle: "default",
+  },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
   icons: {
     icon: [
       { url: "icon.svg?v=2", type: "image/svg+xml" },
@@ -43,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className={`${fontVariables} flex min-h-screen flex-col`}>
         <SiteLayout lang={lang}>{children}</SiteLayout>
+        <ServiceWorkerRegister />
         <EnterAnalytics />
         <GoogleAnalytics lang={lang} />
       </body>

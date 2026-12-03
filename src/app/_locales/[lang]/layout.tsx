@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@/app/globals.css";
 import { SiteLayout } from "@/components/site-layout";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { GoogleAnalytics } from "@/components/measurement/google-analytics";
 import { GoogleAnalyticsHead } from "@/components/measurement/google-analytics-head";
 import { EnterAnalytics } from "@/enter/analytics";
@@ -23,6 +24,16 @@ export const dynamicParams = false;
 // authoritative, and buildPageMetadata replaces `robots` for every page
 // registered in src/seo/routes.ts so its canonical and hreflang always ship.
 export const metadata: Metadata = {
+  manifest: "manifest.webmanifest",
+  applicationName: "Pudding Planner",
+  appleWebApp: {
+    capable: true,
+    title: "Pudding Planner",
+    statusBarStyle: "default",
+  },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
   icons: {
     icon: [
       { url: "icon.svg?v=2", type: "image/svg+xml" },
@@ -49,6 +60,7 @@ export default async function LangLayout({ children, params }: LangLayoutProps) 
       </head>
       <body className="flex min-h-screen flex-col">
         <SiteLayout lang={lang}>{children}</SiteLayout>
+        <ServiceWorkerRegister />
         <EnterAnalytics />
         <GoogleAnalytics lang={lang} />
       </body>
