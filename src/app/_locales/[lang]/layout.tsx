@@ -23,7 +23,13 @@ export const dynamicParams = false;
 // authoritative, and buildPageMetadata replaces `robots` for every page
 // registered in src/seo/routes.ts so its canonical and hreflang always ship.
 export const metadata: Metadata = {
-  icons: { icon: "/favicon.ico" },
+  icons: {
+    icon: [
+      { url: "icon.svg?v=2", type: "image/svg+xml" },
+      { url: "favicon.ico?v=2", sizes: "any" },
+    ],
+    apple: "apple-icon.png?v=2",
+  },
   robots: defaultPageRobots(resolveContext()),
 };
 
