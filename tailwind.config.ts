@@ -25,6 +25,23 @@ export default {
 				ring: 'hsl(var(--ring))',
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
+				paper: {
+					DEFAULT: 'hsl(var(--paper))',
+					deep: 'hsl(var(--paper-deep))'
+				},
+				ink: {
+					DEFAULT: 'hsl(var(--ink))',
+					soft: 'hsl(var(--ink-soft))'
+				},
+				trim: {
+					DEFAULT: 'hsl(var(--trim))',
+					deep: 'hsl(var(--trim-deep))'
+				},
+				butter: 'hsl(var(--butter))',
+				matcha: 'hsl(var(--matcha))',
+				strawberry: 'hsl(var(--strawberry))',
+				sky: 'hsl(var(--sky))',
+				lavender: 'hsl(var(--lavender))',
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))'
@@ -64,27 +81,30 @@ export default {
 					ring: 'hsl(var(--sidebar-ring))'
 				}
 			},
+			fontFamily: {
+				sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				display: ['var(--font-display)', 'ui-rounded', 'system-ui', 'sans-serif'],
+				hand: ['var(--font-hand)', 'cursive'],
+				mono: ['var(--font-mono)', 'ui-monospace', 'monospace']
+			},
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
 			},
+			boxShadow: {
+				book: '0 34px 60px -28px rgba(92, 73, 56, 0.62)',
+				page: '0 1px 0 rgba(255,255,255,0.7) inset, 0 10px 22px -18px rgba(92, 73, 56, 0.55)',
+				sticker: '0 4px 10px rgba(92, 73, 56, 0.18)'
+			},
 			keyframes: {
 				'accordion-down': {
-					from: {
-						height: '0'
-					},
-					to: {
-						height: 'var(--radix-accordion-content-height)'
-					}
+					from: { height: '0' },
+					to: { height: 'var(--radix-accordion-content-height)' }
 				},
 				'accordion-up': {
-					from: {
-						height: 'var(--radix-accordion-content-height)'
-					},
-					to: {
-						height: '0'
-					}
+					from: { height: 'var(--radix-accordion-content-height)' },
+					to: { height: '0' }
 				}
 			},
 			animation: {

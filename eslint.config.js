@@ -11,7 +11,7 @@ export default defineConfig([
   // an AI "fix" loop against code that shouldn't change — every retry
   // billed. Ignore it wholesale; the user's own code stays fully linted.
   // enter/** is platform-owned build tooling; migration archives are snapshots.
-  globalIgnores(["**/.test-runtime/**", ".enter/migration/**", ".open-next/**", ".wrangler/**", ".next/**", "out/**", "dist/**", "reports/**", "next-env.d.ts", "src/components/ui/**", "enter/**", ".browser/**"]),
+  globalIgnores(["**/.test-runtime/**", "public/**", ".enter/migration/**", ".open-next/**", ".wrangler/**", ".next/**", "out/**", "dist/**", "reports/**", "next-env.d.ts", "src/components/ui/**", "enter/**", ".browser/**"]),
   {
     // Match the files where nextVitals registers react-hooks, excluding .cjs.
     files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],

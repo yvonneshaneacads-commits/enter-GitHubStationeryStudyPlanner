@@ -7,13 +7,20 @@ import { GoogleAnalyticsHead } from "@/components/measurement/google-analytics-h
 import { EnterAnalytics } from "@/enter/analytics";
 import { EnterPreviewInstrumentation } from "@/enter/preview-instrumentation";
 import { fallbackLng, getLanguageDirection } from "@/i18n/util";
+import { fontVariables } from "@/lib/fonts";
 import { resolveContext } from "@/seo/config";
 import { renderPolicyAllowsSeo } from "../../../enter/lib/render-policy-values.mjs";
 import { defaultPageRobots } from "@/seo/site-indexable";
 
 export const metadata: Metadata = {
-  icons: { icon: "/favicon.ico" },
+  icons: { icon: "favicon.ico" },
   robots: defaultPageRobots(resolveContext()),
+};
+
+export const viewport = {
+  themeColor: "#C69C72",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -28,7 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <EnterPreviewInstrumentation lang={lang} />
         <GoogleAnalyticsHead />
       </head>
-      <body className="flex min-h-screen flex-col">
+      <body className={`${fontVariables} flex min-h-screen flex-col`}>
         <SiteLayout lang={lang}>{children}</SiteLayout>
         <EnterAnalytics />
         <GoogleAnalytics lang={lang} />

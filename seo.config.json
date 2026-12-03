@@ -1,12 +1,15 @@
 {
   "schema_version": 1,
   "site": {
-    "name": "Your App Name",
-    "default_title": "Your App Name",
-    "title_template": "%s | Your App Name",
-    "description": "Make any App yours with ease.",
-    "default_social_image": "https://coding-assets.oss-ap-southeast-1.aliyuncs.com/og-image.jpg",
-    "default_social_image_size": { "width": 1200, "height": 630 },
+    "name": "Pudding Planner",
+    "default_title": "Pudding Planner",
+    "title_template": "%s | Pudding Planner",
+    "description": "A local-first digital stationery planner with multi-link resource cards and a smart syllabus engine.",
+    "default_social_image": "/og-image.png",
+    "default_social_image_size": {
+      "width": 1200,
+      "height": 630
+    },
     "logo": "/favicon.ico"
   },
   "indexing": "index",

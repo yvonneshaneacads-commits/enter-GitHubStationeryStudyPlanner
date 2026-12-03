@@ -1,13 +1,11 @@
 {
-  "common.appName": "Your App Name",
+  "common.appName": "Pudding Planner",
   "nav.label": "Main navigation",
   "nav.home": "Home",
   "nav.skip": "Skip to main content",
   "nav.language": "Language",
-  "home.hero.title": "Welcome to your blank app",
-  "home.hero.subtitle": "Make any App yours with ease.",
-  "seo.home.title": "Your App Name",
-  "seo.home.description": "Make any App yours with ease.",
+  "seo.home.title": "Stationery planner, link hub & syllabus engine",
+  "seo.home.description": "A local-first digital stationery planner with monthly and weekly scrapbook spreads, multi-link resource cards, dependency trees, crunch-week alerts and what-if grade math.",
   "notFound.title": "Oops! Page not found",
   "notFound.actions.backHome": "Return to Home"
 }

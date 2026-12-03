@@ -1,0 +1,426 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertTriangle, Check, Download, HardDriveDownload, Settings2, Upload, X } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { PlannerProvider, usePlanner } from "@/lib/planner/store";
+import { downloadJson, parseBackup } from "@/lib/planner/storage";
+import type { PaperStyle, PlannerData, TabId } from "@/lib/planner/types";
+import { ACCENTS, PAPER_LABELS, PASTELS, Page, StickerArt } from "./ui";
+import { Field, FormDialog, inputCls, primaryBtn, softBtn } from "./form";
+import { TABS, tabFromHash } from "./tabs";
+import { MonthlySpread } from "./monthly-spread";
+import { WeeklySpread } from "./weekly-spread";
+import { SyllabusSpread } from "./syllabus-spread";
+import { HubSpread } from "./hub-spread";
+import { GoalsSpread } from "./goals-spread";
+import { StickersSpread } from "./stickers-spread";
+import { formatLong } from "@/lib/planner/date";
+
+export function PlannerApp() {
+  return (
+    <PlannerProvider>
+      <Workspace />
+    </PlannerProvider>
+  );
+}
+
+function Workspace() {
+  const { data, ready, today, storageError, dismissStorageError } = usePlanner();
+  const [tab, setTab] = useState<TabId>("monthly");
+
+  useEffect(() => {
+    setTab(tabFromHash(window.location.hash));
+    const onHash = () => setTab(tabFromHash(window.location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const changeTab = useCallback((next: TabId) => {
+    setTab(next);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${next}`);
+    }
+  }, []);
+
+  return (
+    <div className="mx-auto w-full max-w-[1480px] px-3 pb-28 pt-4 md:px-6 md:pb-10 md:pt-6">
+      <TopBar today={today} data={data} />
+
+      {storageError ? (
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#e0a5a0] bg-strawberry/50 px-3 py-2 text-xs text-[#7c3330]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <p className="flex-1">{storageError}</p>
+          <button type="button" onClick={dismissStorageError} aria-label="Dismiss storage warning" className="rounded-full p-1 hover:bg-white/40">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+
+      {data?.settings.sample ? <SampleBanner /> : null}
+
+      <div className="-mb-px mt-4 hidden flex-wrap items-end gap-1 px-1 md:flex">
+        {TABS.map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={active ? "page" : undefined}
+              onClick={() => changeTab(item.id)}
+              className={cn(
+                "group relative inline-flex items-center gap-1.5 rounded-t-xl border border-b-0 px-3 py-2 text-xs font-semibold transition sm:px-4",
+                active
+                  ? "border-trim/50 bg-paper text-ink shadow-[0_-4px_10px_-6px_rgba(92,73,56,0.4)]"
+                  : "border-transparent bg-trim/25 text-ink/70 hover:bg-trim/40 hover:text-ink",
+              )}
+            >
+              <Icon className={cn("h-4 w-4", active ? "text-trim-deep" : "text-ink-soft")} aria-hidden />
+              <span className="hidden sm:inline">{item.label}</span>
+              <span className="sm:hidden">{item.short}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="book-frame rounded-[22px] p-2 md:rounded-[30px] md:p-3">
+        <div className="overflow-hidden rounded-[15px] border border-trim/30 bg-paper shadow-page md:rounded-[22px]">
+          {!ready || !data ? (
+            <PlannerLoading />
+          ) : tab === "monthly" ? (
+            <MonthlySpread onOpenGoals={() => changeTab("goals")} />
+          ) : tab === "weekly" ? (
+            <WeeklySpread />
+          ) : tab === "syllabus" ? (
+            <SyllabusSpread />
+          ) : tab === "hub" ? (
+            <HubSpread />
+          ) : tab === "goals" ? (
+            <GoalsSpread />
+          ) : (
+            <StickersSpread />
+          )}
+        </div>
+      </div>
+
+      <p className="mx-auto mt-4 max-w-3xl text-center text-[11px] leading-relaxed text-ink-soft/90">
+        Everything lives in this browser — no account, no server. Use <span className="font-semibold">Backup JSON</span> to move
+        your planner between devices, and the included GitHub Pages workflow to host the app from your own repository.
+      </p>
+
+      <MobileTabs tab={tab} onChange={changeTab} />
+    </div>
+  );
+}
+
+function TopBar({
+  today,
+  data,
+}: {
+  today: string;
+  data: PlannerData | null;
+}) {
+  const { update, replace } = usePlanner();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    const result = parseBackup(text);
+    if (!result.ok || !result.data) {
+      toast.error(result.error ?? "That backup could not be read.");
+      return;
+    }
+    replace(result.data);
+    toast.success("Backup restored. Your planner now shows the imported data.");
+  };
+
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start gap-3">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl border border-trim/40 bg-paper/80 shadow-sm">
+          <StickerArt kind="pudding" className="h-10 w-10" />
+        </span>
+        <div>
+          <h1 className="font-display text-2xl leading-none text-ink md:text-[30px]">Pudding Planner</h1>
+          <p className="mt-1 text-[11px] font-medium text-ink-soft md:text-xs">
+            Stationery planner · multi-link hub · smart syllabus engine
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="hidden rounded-full border border-trim/35 bg-paper/70 px-3 py-1.5 text-[11px] font-semibold text-ink-soft sm:inline-flex">
+          {today ? formatLong(today) : "Opening…"}
+        </span>
+        <button
+          type="button"
+          onClick={() => data && downloadJson(data)}
+          className={softBtn}
+          title="Download a JSON backup of every course, card, sticker and note"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden />
+          Backup
+        </button>
+        <button type="button" onClick={() => fileRef.current?.click()} className={softBtn}>
+          <Upload className="h-3.5 w-3.5" aria-hidden />
+          Restore
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="sr-only"
+          aria-label="Restore a planner backup file"
+          onChange={(event) => {
+            void restore(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+        <button type="button" onClick={() => setSettingsOpen(true)} className={primaryBtn}>
+          <Settings2 className="h-3.5 w-3.5" aria-hidden />
+          Settings
+        </button>
+      </div>
+      {data ? (
+        <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} data={data} update={update} />
+      ) : null}
+    </header>
+  );
+}
+
+function SettingsDialog({
+  open,
+  onOpenChange,
+  data,
+  update,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  data: PlannerData;
+  update: (recipe: (draft: PlannerData) => PlannerData) => void;
+}) {
+  const [confirmFresh, setConfirmFresh] = useState(false);
+  const { startFresh } = usePlanner();
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Planner settings"
+      description="Paper, palette and the study hours the scheduler uses."
+      footer={
+        <>
+          <button type="button" className={softBtn} onClick={() => onOpenChange(false)}>Close</button>
+          <button type="button" className={primaryBtn} onClick={() => onOpenChange(false)}>Done</button>
+        </>
+      }
+    >
+      <Field label="Your name (shown in the margin)">
+        <input
+          className={inputCls}
+          value={data.settings.displayName}
+          onChange={(event) => update((draft) => ({ ...draft, settings: { ...draft.settings, displayName: event.target.value } }))}
+        />
+      </Field>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Default paper">
+          <select
+            className={inputCls}
+            value={data.settings.paper}
+            onChange={(event) => update((draft) => ({ ...draft, settings: { ...draft.settings, paper: event.target.value as PaperStyle } }))}
+          >
+            {(Object.keys(PAPER_LABELS) as PaperStyle[]).map((paper) => (
+              <option key={paper} value={paper}>{PAPER_LABELS[paper]}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Planner accent">
+          <select
+            className={inputCls}
+            value={data.settings.accent}
+            onChange={(event) => update((draft) => ({ ...draft, settings: { ...draft.settings, accent: event.target.value as PlannerData["settings"]["accent"] } }))}
+          >
+            {PASTELS.map((accent) => (
+              <option key={accent} value={accent}>{ACCENTS[accent].label}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <div>
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Open study hours per day</p>
+        <p className="mb-2 text-[10px] text-ink-soft">The auto-scheduler books study blocks into these hours. Manual blocks subtract from them.</p>
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+          {(Object.keys(data.settings.availability) as (keyof PlannerData["settings"]["availability"])[]).map((day) => (
+            <label key={day} className="rounded-xl border border-trim/30 bg-paper-deep/40 p-1.5 text-center">
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-ink-soft">{day}</span>
+              <input
+                type="number"
+                min={0}
+                max={12}
+                step={0.5}
+                className="w-full rounded-md border border-trim/30 bg-paper px-1 py-1 text-center text-xs text-ink"
+                value={data.settings.availability[day]}
+                onChange={(event) => {
+                  const value = Math.max(0, Math.min(12, Number(event.target.value) || 0));
+                  update((draft) => ({
+                    ...draft,
+                    settings: { ...draft.settings, availability: { ...draft.settings.availability, [day]: value } },
+                  }));
+                }}
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-trim/30 bg-paper-deep/40 p-3">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+          <HardDriveDownload className="h-3.5 w-3.5" aria-hidden /> Local-only storage
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+          Courses, spread notes, uploaded photos and stickers are stored in this browser. Nothing is sent anywhere. Back up with
+          the JSON export before clearing browser data or switching devices.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-[#e0a5a0] bg-strawberry/25 p-3">
+        <p className="text-xs font-semibold text-[#7c3330]">Start a fresh workspace</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+          Removes every course, card, goal, note and sticker from this browser and keeps your groups and statuses. Export a backup
+          first if you might want the sample back.
+        </p>
+        {confirmFresh ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#b8544c] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#9d453e]"
+              onClick={() => {
+                startFresh();
+                setConfirmFresh(false);
+                onOpenChange(false);
+                toast.success("Fresh workspace ready.");
+              }}
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden /> Yes, clear everything
+            </button>
+            <button type="button" className={softBtn} onClick={() => setConfirmFresh(false)}>Cancel</button>
+          </div>
+        ) : (
+          <button type="button" className="mt-2 text-[11px] font-bold text-[#7c3330] underline decoration-dotted" onClick={() => setConfirmFresh(true)}>
+            Clear all planner data…
+          </button>
+        )}
+      </div>
+    </FormDialog>
+  );
+}
+
+function SampleBanner() {
+  const { startFresh } = usePlanner();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-trim/40 bg-butter/45 px-3 py-2 text-[11px] text-ink">
+        <span className="rounded-full bg-paper/80 px-2 py-0.5 font-bold uppercase tracking-wide text-trim-deep">Sample workspace</span>
+        <p className="flex-1">
+          Two demo courses, sample cards and a filled planner page are loaded so you can explore. They are not real data.
+        </p>
+        <button type="button" className="font-semibold underline decoration-dotted underline-offset-2" onClick={() => setOpen(true)}>
+          Start my own workspace
+        </button>
+      </div>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Start your own workspace"
+        description="This clears the demo courses, cards, goals and planner notes from this browser."
+        footer={
+          <>
+            <button type="button" className={softBtn} onClick={() => setOpen(false)}>Keep the sample</button>
+            <button
+              type="button"
+              className={primaryBtn}
+              onClick={() => {
+                startFresh();
+                setOpen(false);
+                toast.success("Sample cleared. Just the empty planner is left.");
+              }}
+            >
+              Start fresh
+            </button>
+          </>
+        }
+      >
+        <p className="text-xs leading-relaxed text-ink-soft">
+          Prefer to keep the sample as a template? Leave it for now, open Settings, and use Backup JSON to save a copy before
+          clearing anything.
+        </p>
+      </FormDialog>
+    </>
+  );
+}
+
+function MobileTabs({ tab, onChange }: { tab: TabId; onChange: (tab: TabId) => void }) {
+  return (
+    <nav
+      aria-label="Planner spreads"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-trim/40 bg-paper/95 px-1.5 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-1.5 shadow-[0_-10px_30px_-18px_rgba(92,73,56,0.6)] backdrop-blur md:hidden"
+    >
+      <ul className="grid grid-cols-6 gap-0.5">
+        {TABS.map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                onClick={() => onChange(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex w-full flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold transition",
+                  active ? "bg-butter/60 text-ink" : "text-ink-soft hover:bg-paper-deep/70",
+                )}
+              >
+                <Icon className={cn("h-5 w-5", active ? "text-trim-deep" : "text-ink-soft")} aria-hidden />
+                {item.short}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function PlannerLoading() {
+  return (
+    <div className="grid min-h-[420px] place-items-center p-8 text-center">
+      <div>
+        <StickerArt kind="pudding" className="mx-auto h-16 w-16 animate-pulse" />
+        <p className="mt-3 font-hand text-2xl text-ink">Opening your planner…</p>
+        <p className="mt-1 text-xs text-ink-soft">Reading this browser&apos;s saved spreads.</p>
+      </div>
+    </div>
+  );
+}
+
+export function Spread({
+  left,
+  right,
+}: {
+  left: ReactNode;
+  right: ReactNode;
+}) {
+  return (
+    <div className="relative grid lg:grid-cols-2">
+      <div className="min-w-0 border-b border-trim/30 lg:border-b-0">{left}</div>
+      <div className="min-w-0">{right}</div>
+      <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-10 -translate-x-1/2 book-spine lg:block" aria-hidden />
+    </div>
+  );
+}

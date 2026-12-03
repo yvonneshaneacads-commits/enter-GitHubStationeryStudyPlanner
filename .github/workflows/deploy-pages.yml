@@ -1,0 +1,73 @@
+name: Deploy Pudding Planner to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Point the build at the Pages sub-path
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          if [[ "$REPO_NAME" == *.github.io ]]; then
+            BASE_PATH=""
+          else
+            BASE_PATH="/$REPO_NAME"
+          fi
+          node -e "require('fs').writeFileSync('github-pages.config.json', JSON.stringify({ basePath: process.argv[1] }, null, 2) + '\n')" "$BASE_PATH"
+          echo "Building with basePath '$BASE_PATH'"
+
+      - name: Build the static site
+        run: pnpm build:prod
+        env:
+          # Canonical and sitemap URLs use this origin. For a custom domain,
+          # set "origin" in seo.config.json instead.
+          ENTER_SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the static export
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
