@@ -2,7 +2,7 @@ name: Deploy Pudding Planner to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, enter-main]
   workflow_dispatch:
 
 permissions:
