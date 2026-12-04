@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, BookOpen, CalendarDays, Check, Cloud, CloudOff, Download, HardDriveDownload, KeyRound, Loader2, Settings2, Upload, X } from "lucide-react";
+import { AlertTriangle, BookOpen, CalendarDays, Check, Cloud, CloudOff, Download, HardDriveDownload, KeyRound, LayoutGrid, Loader2, Settings2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PlannerProvider, usePlanner } from "@/lib/planner/store";
@@ -23,6 +23,7 @@ import { formatLong } from "@/lib/planner/date";
 import { OpeningSplash } from "./opening-splash";
 import { CloudDialog, type CloudTab } from "./cloud-dialog";
 import { SampleReferenceDialog } from "./sample-reference-dialog";
+import { SampleWorkspaceViewer } from "./sample-workspace-viewer";
 
 export function PlannerApp() {
   return (
@@ -239,6 +240,7 @@ function SettingsDialog({
   const [confirmFresh, setConfirmFresh] = useState(false);
   const [sampleRef, setSampleRef] = useState<SampleReference | null>(null);
   const [referenceOpen, setReferenceOpen] = useState(false);
+  const [viewSample, setViewSample] = useState<SampleReference | null>(null);
   const { startFresh, startOwnWorkspace, replace } = usePlanner();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -399,11 +401,21 @@ function SettingsDialog({
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
             Saved {new Date(sampleRef.savedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} on
-            this device. Open it to review the demo courses, deadlines, cards and notes without changing your current planner.
+            this device. Open the summary, or view the full sample to browse every spread. Neither changes your current planner.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <button type="button" className={softBtn} onClick={() => setReferenceOpen(true)}>
               <BookOpen className="h-3.5 w-3.5" aria-hidden /> Open reference
+            </button>
+            <button
+              type="button"
+              className={softBtn}
+              onClick={() => {
+                setViewSample(sampleRef);
+                onOpenChange(false);
+              }}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden /> View full sample
             </button>
             <button
               type="button"
@@ -491,8 +503,14 @@ function SettingsDialog({
           open={referenceOpen}
           onOpenChange={setReferenceOpen}
           reference={sampleRef}
+          onViewFull={() => {
+            setViewSample(sampleRef);
+            setReferenceOpen(false);
+            onOpenChange(false);
+          }}
         />
       ) : null}
+      {viewSample ? <SampleWorkspaceViewer reference={viewSample} onClose={() => setViewSample(null)} /> : null}
     </>
   );
 }

@@ -405,12 +405,43 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>;
 }
 
+/**
+ * In-memory planner context for previewing the archived sample workspace.
+ * Edits stay in this component tree: nothing is written to local storage and
+ * nothing is pushed to the signed-in cloud copy.
+ */
+export function PreviewPlannerProvider({ data: initialData, children }: { data: PlannerData; children: ReactNode }) {
+  const [data, setData] = useState<PlannerData>(initialData);
+  const today = useMemo(() => todayIso(), []);
+  const update = useCallback((recipe: (draft: PlannerData) => PlannerData) => {
+    setData((current) => recipe(current));
+  }, []);
+  const noop = useCallback(() => {}, []);
+  const value = useMemo<PlannerContextValue>(
+    () => ({
+      data,
+      ready: true,
+      today,
+      storageError: null,
+      cloud: { status: "local", error: null, lastSyncedAt: null, conflict: null },
+      update,
+      replace: (next) => setData(next),
+      startFresh: noop,
+      startOwnWorkspace: () => ({ ok: false, error: "This is a preview of the saved sample workspace." }),
+      dismissStorageError: noop,
+      syncNow: noop,
+      resolveCloudConflict: noop,
+    }),
+    [data, today, update, noop],
+  );
+  return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>;
+}
+
 export function usePlanner(): PlannerContextValue {
   const value = useContext(PlannerContext);
   if (!value) throw new Error("usePlanner must be used inside PlannerProvider");
   return value;
 }
-
 export function usePlannerData(): PlannerData {
   const { data } = usePlanner();
   if (!data) throw new Error("Planner data is not ready");

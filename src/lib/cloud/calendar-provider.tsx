@@ -326,6 +326,31 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   return <CalendarContext.Provider value={value}>{children}</CalendarContext.Provider>;
 }
 
+/** Calendar context for read-only previews: no account, no events, no requests. */
+export function StaticCalendarProvider({ children }: { children: ReactNode }) {
+  const value = useMemo<CalendarContextValue>(
+    () => ({
+      status: "signed_out",
+      error: null,
+      account: null,
+      calendars: [],
+      selectedIds: [],
+      pushCalendarId: "",
+      events: [],
+      eventErrors: [],
+      loadingEvents: false,
+      lastFetchedAt: null,
+      refreshStatus: async () => {},
+      refreshEvents: async () => [],
+      setSelectedIds: () => {},
+      setPushCalendarId: () => {},
+      clearEvents: () => {},
+    }),
+    [],
+  );
+  return <CalendarContext.Provider value={value}>{children}</CalendarContext.Provider>;
+}
+
 export function useCalendar(): CalendarContextValue {
   const value = useContext(CalendarContext);
   if (!value) throw new Error("useCalendar must be used inside CalendarProvider");

@@ -12,10 +12,12 @@ export function SampleReferenceDialog({
   open,
   onOpenChange,
   reference,
+  onViewFull,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reference: SampleReference;
+  onViewFull: () => void;
 }) {
   const sample = reference.data;
   const courses = new Map(sample.courses.map((course) => [course.id, course]));
@@ -45,15 +47,19 @@ export function SampleReferenceDialog({
           <button type="button" className={softBtn} onClick={() => downloadJson(sample)}>
             <Download className="h-3.5 w-3.5" aria-hidden /> Export sample JSON
           </button>
-          <button type="button" className={primaryBtn} onClick={() => onOpenChange(false)}>Close reference</button>
+          <button type="button" className={softBtn} onClick={() => onOpenChange(false)}>Close reference</button>
+          <button type="button" className={primaryBtn} onClick={onViewFull}>
+            <BookOpen className="h-3.5 w-3.5" aria-hidden /> View full workspace
+          </button>
         </>
       }
     >
       <div className="rounded-xl border border-butter bg-butter/30 p-2.5 text-[10px] leading-relaxed text-ink-soft">
         <p className="font-semibold text-ink">Kept on this device</p>
         <p>
-          The complete demo workspace is stored separately from your new planner. You can use this page as a content reference, or
-          export the JSON if you want an extra copy. Opening it here never edits your active workspace.
+          The complete demo workspace is stored separately from your new planner. Use{" "}
+          <span className="font-semibold text-ink">View full workspace</span> to browse every spread, or export the JSON for an extra
+          copy. Neither one touches your active planner.
         </p>
       </div>
 
