@@ -196,7 +196,7 @@ body {
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.75), transparent 55%),
     linear-gradient(160deg, #fdfbf7, #f3e6d4 65%, #e8d3ba);
-  animation: splash-fade 1.9s ease forwards;
+  animation: splash-fade 3.2s ease forwards;
   cursor: pointer;
 }
 
@@ -249,12 +249,12 @@ body {
 
 .splash-page-left {
   left: 2%;
-  animation: splash-page-in 0.9s 0.55s both ease-out;
+  animation: splash-page-in 1.2s 0.75s both ease-out;
 }
 
 .splash-page-right {
   right: 2%;
-  animation: splash-page-in 0.9s 0.65s both ease-out;
+  animation: splash-page-in 1.2s 0.9s both ease-out;
 }
 
 .splash-cover {
@@ -268,7 +268,7 @@ body {
     0 26px 46px -22px rgba(92, 73, 56, 0.75),
     inset 0 0 0 8px rgba(255, 255, 255, 0.08);
   transform-origin: left center;
-  animation: splash-open 1.15s 0.35s both cubic-bezier(0.5, 0, 0.2, 1);
+  animation: splash-open 1.6s 0.5s both cubic-bezier(0.5, 0, 0.2, 1);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -307,7 +307,7 @@ body {
   right: 8%;
   bottom: 6%;
   opacity: 0;
-  animation: splash-pop 0.7s 1.15s both cubic-bezier(0.2, 1.4, 0.4, 1);
+  animation: splash-pop 0.8s 1.5s both cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
 .splash-pop-green {
@@ -315,7 +315,7 @@ body {
   top: 2%;
   right: auto;
   bottom: auto;
-  animation-delay: 1.3s;
+  animation-delay: 1.7s;
 }
 
 .splash-caption {
@@ -325,7 +325,7 @@ body {
   font-size: 21px;
   color: #7a6754;
   opacity: 0;
-  animation: splash-fade-up 0.8s 1s both ease-out;
+  animation: splash-fade-up 0.85s 1.45s both ease-out;
 }
 
 .splash-skip {
@@ -393,7 +393,7 @@ body {
 
 @keyframes splash-fade {
   0%,
-  72% {
+  78% {
     opacity: 1;
   }
   100% {

@@ -17,7 +17,7 @@ export function OpeningSplash() {
       return;
     }
     setVisible(true);
-    const timer = window.setTimeout(() => setVisible(false), 1900);
+    const timer = window.setTimeout(() => setVisible(false), 3200);
     const dismiss = () => setVisible(false);
     window.addEventListener("keydown", dismiss);
     return () => {
